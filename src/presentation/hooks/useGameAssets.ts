@@ -90,7 +90,18 @@ export function useGameAssets({ lang: _lang }: UseGameAssetsProps) {
         const matchesDesc = item.description.toLowerCase().includes(q);
         const matchesAuthor = item.author?.toLowerCase().includes(q) ?? false;
         const matchesLicense = item.license?.toLowerCase().includes(q) ?? false;
-        if (!matchesTitle && !matchesDesc && !matchesAuthor && !matchesLicense) {
+        const matchesWorth = item.worth.toLowerCase().includes(q);
+        const matchesPlatforms = item.platforms?.toLowerCase().includes(q) ?? false;
+        const matchesType = item.type?.toLowerCase().includes(q) ?? false;
+        if (
+          !matchesTitle &&
+          !matchesDesc &&
+          !matchesAuthor &&
+          !matchesLicense &&
+          !matchesWorth &&
+          !matchesPlatforms &&
+          !matchesType
+        ) {
           return false;
         }
       }

@@ -27,9 +27,11 @@ export const free = {
   fg_mark_claimed: "Alındı işaretle",
 
   // Game Assets Module
-  game_assets_title: "Ücretsiz Oyun Assetleri & Geliştirici Kaynakları",
-  game_assets_subtitle: "Projeleriniz için 2D/3D modeller, sesler, UI paketleri ve CC0 kamu malı varlıklar",
-  game_assets_hubs_title: "⚡ Popüler Ücretsiz Varlık Merkezleri (Quick Hubs)",
+  game_assets_title: "100% İndirimli Oyun Assetleri & Geliştirici Fırsatları",
+  game_assets_subtitle: "Normalde ücretli olup sınırlı süre için %100 indirime giren veya ücretsiz dağıtılan 2D/3D modeller, ses paketleri ve geliştirici varlıkları",
+  game_assets_hubs_title: "⚡ 100% İndirim & Fırsat Portalları (Quick Hubs)",
+  game_assets_badge_100: "100% İNDİRİM",
+  game_assets_claim_btn: "Fırsatı Yakala",
   game_assets_cat_all: "Tümü",
   game_assets_cat_2d: "2D Sprite & Art",
   game_assets_cat_3d: "3D Modeller",

@@ -114,7 +114,8 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
                   lang={lang}
                   claimed={claimedIds.includes(asset.id)}
                   onClaimToggle={handleClaimToggle}
-                  getAssetLabel={t.game_assets_get_btn || "Varlığa Git"}
+                  getAssetLabel={t.game_assets_claim_btn || "Fırsatı Yakala"}
+                  badge100Label={t.game_assets_badge_100 || "100% İNDİRİM"}
                   claimedLabel={t.game_assets_saved || "Kaydedildi"}
                   freeLabel={t.worth_free || "Ücretsiz"}
                 />

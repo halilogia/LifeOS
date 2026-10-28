@@ -45,7 +45,7 @@ export function GameAssetsFilterBar({
       <div className="game-assets-header-row">
         <div>
           <h2 className="game-assets-title">
-            {t.game_assets_title || "Ücretsiz Oyun Assetleri"}
+            {t.game_assets_title || "100% İndirimli Oyun Assetleri"}
           </h2>
           <p className="game-assets-subtitle">
             {t.game_assets_subtitle ||
@@ -143,10 +143,10 @@ export function GameAssetsFilterBar({
           {(
             [
               { id: "all", label: t.platform_all || "Tümü" },
-              { id: "itch", label: "Itch.io" },
-              { id: "kenney", label: "Kenney CC0" },
-              { id: "opengameart", label: "OpenGameArt" },
               { id: "gamerpower", label: "GamerPower" },
+              { id: "itch", label: "Itch.io" },
+              { id: "fab", label: "Epic Fab" },
+              { id: "steam", label: "Steam" },
             ] as const
           ).map((src) => (
             <button

@@ -27,9 +27,11 @@ export const free = {
   fg_mark_claimed: "Mark as claimed",
 
   // Game Assets Module
-  game_assets_title: "Free Game Assets & Dev Resources",
-  game_assets_subtitle: "2D/3D models, audio, UI packs, textures, and CC0 public domain assets for your games",
-  game_assets_hubs_title: "⚡ Curated Free Asset Portals (Quick Hubs)",
+  game_assets_title: "100% Off Game Assets & Dev Deals",
+  game_assets_subtitle: "Paid 2D/3D models, audio, UI packs, and developer assets currently 100% discounted for a limited time",
+  game_assets_hubs_title: "⚡ 100% Off Portals & Deal Hubs",
+  game_assets_badge_100: "100% OFF",
+  game_assets_claim_btn: "Get Deal",
   game_assets_cat_all: "All Assets",
   game_assets_cat_2d: "2D Sprites & Art",
   game_assets_cat_3d: "3D Models",

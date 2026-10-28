@@ -29,10 +29,11 @@ describe("gameAssetsService", () => {
     const service = createGameAssetsService(repo);
     const hubs = service.getAssetHubs();
 
-    expect(hubs.length).toBeGreaterThan(5);
-    expect(hubs.some((h) => h.name.includes("Kenney"))).toBe(true);
-    expect(hubs.some((h) => h.name.includes("Poly Pizza"))).toBe(true);
+    expect(hubs.length).toBeGreaterThanOrEqual(6);
+    expect(hubs.some((h) => h.name.includes("Fab"))).toBe(true);
+    expect(hubs.some((h) => h.name.includes("Unity"))).toBe(true);
     expect(hubs.some((h) => h.name.includes("Itch.io"))).toBe(true);
+    expect(hubs.some((h) => h.name.includes("GamerPower"))).toBe(true);
   });
 
   it("loads and saves claimed asset IDs", async () => {
@@ -51,9 +52,10 @@ describe("gameAssetsService", () => {
       link: "https://example.com/asset",
       thumbnail: "https://example.com/thumb.png",
       description: "A cool test pack",
-      source: "kenney",
+      source: "itch",
       category: "2d",
-      license: "CC0",
+      worth: "$19.99",
+      discountPercent: 100,
     };
 
     const repo = createMockRepo({
@@ -66,5 +68,62 @@ describe("gameAssetsService", () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].title).toBe("Test 2D Pack");
+    expect(result[0].worth).toBe("$19.99");
+    expect(result[0].discountPercent).toBe(100);
+  });
+
+  it("keeps only 100% discounted Itch items", async () => {
+    const xml = (title: string, price: string, full: string, pct: number) =>
+      `<item><guid>https://a.itch.io/${title}</guid><title>${title}</title><plainTitle>${title}</plainTitle><link>https://a.itch.io/${title}</link><description>pack</description><price>${price}</price><fullPrice>${full}</fullPrice><discountpercent>${pct}</discountpercent><saleends>Thu, 29 Oct 2026 22:00:00 GMT</saleends><platforms><windows>yes</windows></platforms></item>`;
+    const body = `<rss><channel>${xml("A", "$0.00", "$9.99", 100)}${xml("B", "$1.50", "$3.00", 50)}${xml("C", "0.00€", "4.00€", 99)}${xml("D", "$0.00", "$0.00", 50)}</channel></rss>`;
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      text: async () => (String(url).endsWith("page=1") ? body : ""),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const service = createGameAssetsService(createMockRepo());
+      const items = await service.fetchItchAssets();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(items.map((i) => i.title).sort()).toEqual(["A", "C"]);
+      expect(items.every((i) => i.discountPercent === 100)).toBe(true);
+      expect(items[0].source).toBe("itch");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("maps GamerPower loot to deal fields", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => [
+          {
+            id: 1,
+            title: "Castle Pack DLC",
+            worth: "$4.99",
+            end_date: "2026-11-02 23:59:00",
+            platforms: "PC, Steam",
+            instructions: "Claim it",
+            type: "DLC",
+            open_giveaway_url: "https://gp/x",
+          },
+        ],
+      })),
+    );
+    try {
+      const service = createGameAssetsService(createMockRepo());
+      const [item] = await service.fetchGamerPowerLoot();
+      expect(item.source).toBe("gamerpower");
+      expect(item.worth).toBe("$4.99");
+      expect(item.discountPercent).toBe(100);
+      expect(item.endDate).toBe("2026-11-02 23:59:00");
+      expect(item.platforms).toBe("PC, Steam");
+      expect(item.type).toBe("DLC");
+      expect(item.isPermanent).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

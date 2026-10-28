@@ -14,7 +14,17 @@ interface GameAssetCardProps {
   getAssetLabel: string;
   claimedLabel: string;
   freeLabel: string;
+  badge100Label: string;
 }
+
+const SOURCE_NAMES: Record<GameAssetItem["source"], string> = {
+  itch: "Itch.io",
+  gamerpower: "GamerPower",
+  fab: "Epic Fab",
+  unity: "Unity",
+  steam: "Steam",
+  other: "Deal",
+};
 
 export function GameAssetCard({
   asset,
@@ -23,17 +33,17 @@ export function GameAssetCard({
   getAssetLabel,
   claimedLabel,
   freeLabel,
+  badge100Label,
 }: GameAssetCardProps) {
-  const sourceName =
-    asset.source === "itch"
-      ? "Itch.io"
-      : asset.source === "kenney"
-        ? "Kenney CC0"
-        : asset.source === "opengameart"
-          ? "OpenGameArt"
-          : "GamerPower";
-
+  const sourceName = SOURCE_NAMES[asset.source];
   const categoryBadge = asset.category.toUpperCase();
+  const hasWorth = !!asset.worth && asset.worth.toUpperCase() !== "N/A";
+  const hasEnd = !!asset.endDate && asset.endDate.toUpperCase() !== "N/A";
+  const platformBadges = (asset.platforms || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, 4);
 
   return (
     <div className={`game-card asset-card ${claimed ? "claimed" : ""}`}>
@@ -48,19 +58,14 @@ export function GameAssetCard({
         }}
       >
         <div className="game-badges">
-          <span className="game-worth-badge free">
-            {asset.price || freeLabel}
-          </span>
-          {asset.license && (
-            <span
-              className={`asset-license-badge ${asset.license.toLowerCase().includes("cc0") ? "cc0" : ""}`}
-              title={asset.license}
-            >
-              {asset.license.length > 18
-                ? asset.license.slice(0, 16) + "..."
-                : asset.license}
+          {hasWorth && (
+            <span className="game-worth-strike asset-worth-strike">
+              {asset.worth}
             </span>
           )}
+          <span className="game-worth-badge free asset-discount-badge">
+            {hasWorth ? badge100Label : freeLabel}
+          </span>
         </div>
 
         {claimed && (
@@ -91,6 +96,11 @@ export function GameAssetCard({
           >
             {sourceName}
           </span>
+          {platformBadges.map((p) => (
+            <span key={p} className="game-platform-badge asset-platform-badge">
+              {p}
+            </span>
+          ))}
           <span className="game-platform-badge asset-cat-badge">
             {categoryBadge}
           </span>
@@ -106,11 +116,14 @@ export function GameAssetCard({
         </h3>
 
         <p className="game-description" title={asset.description}>
-          {asset.description || "Free high-quality game development asset."}
+          {asset.description || asset.instructions || ""}
         </p>
 
         <div className="game-card-footer">
-          <span className="game-expiry" title={asset.license || "Free License"}>
+          <span
+            className="game-expiry asset-end-date"
+            title={hasEnd ? asset.endDate : asset.type || ""}
+          >
             <svg
               width="12"
               height="12"
@@ -118,21 +131,19 @@ export function GameAssetCard({
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               style={{
                 marginRight: "4px",
                 display: "inline-block",
                 verticalAlign: "middle",
               }}
             >
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
             </svg>
-            <span
-              style={{
-                display: "inline-block",
-                verticalAlign: "middle",
-              }}
-            >
-              {asset.category.toUpperCase()} • {asset.source}
+            <span style={{ display: "inline-block", verticalAlign: "middle" }}>
+              {hasEnd ? asset.endDate : asset.type || "—"}
             </span>
           </span>
 

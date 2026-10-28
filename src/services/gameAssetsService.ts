@@ -1,8 +1,8 @@
 /**
  * gameAssetsService
- * Service layer for the Free Game Assets module.
- * Aggregates free game development assets from Itch.io, Kenney.nl,
- * OpenGameArt.org, and GamerPower Loot APIs with caching and offline fallback.
+ * Service layer for the 100% Off Game Assets & Dev Deals module.
+ * Aggregates normally-paid assets that are currently 100% discounted
+ * (Itch.io on-sale feeds, GamerPower loot giveaways) with caching and offline fallback.
  */
 
 import type {
@@ -17,85 +17,51 @@ import { logger } from "@/utils/logger.js";
 const ASSETS_CACHE_EXPIRY = 20 * 60 * 1000; // 20 minutes
 
 /**
- * Curated Quick Hubs for free game assets
+ * Curated 100% off / deal portals
  */
 export const ASSET_HUBS: AssetHubShortcut[] = [
   {
-    name: "Kenney CC0",
+    name: "Epic Fab Limited-Time Free",
+    url: "https://www.fab.com/limited-time-free",
+    description: "Unreal Engine & Fab monthly 100% free developer packs",
+    badge: "100% Off",
+    category: "all",
+  },
+  {
+    name: "Itch.io 100% Off Sales",
+    url: "https://itch.io/game-assets/on-sale",
+    description: "Indie assets and audio packs currently 100% off",
+    badge: "100% Off",
+    category: "all",
+  },
+  {
+    name: "Unity Publisher of the Week",
+    url: "https://assetstore.unity.com/publisher-sale",
+    description:
+      "Unity Asset Store weekly developer discounts and free claimables",
+    badge: "Weekly Deal",
+    category: "all",
+  },
+  {
+    name: "GamerPower Loot & Assets",
+    url: "https://www.gamerpower.com/loot",
+    description: "Active DLC, asset pack and developer loot giveaways",
+    badge: "Giveaways",
+    category: "loot",
+  },
+  {
+    name: "Steam Free Specials & DLC",
+    url: "https://store.steampowered.com/search/?maxprice=free&specials=1",
+    description: "Steam 100% off promotional specials and free DLCs",
+    badge: "Steam Free",
+    category: "all",
+  },
+  {
+    name: "Kenney CC0 (Reference Public Domain)",
     url: "https://kenney.nl/assets",
-    description: "Thousands of public domain (CC0) 2D, 3D, and audio assets",
+    description: "Public domain game assets reference",
     badge: "CC0",
     category: "all",
-  },
-  {
-    name: "Itch.io Free",
-    url: "https://itch.io/game-assets/free",
-    description: "Indie game assets, sprites, music, and tools",
-    badge: "Free",
-    category: "all",
-  },
-  {
-    name: "OpenGameArt",
-    url: "https://opengameart.org/",
-    description: "Open source community art, music, 3D, and sprites",
-    badge: "Open Source",
-    category: "all",
-  },
-  {
-    name: "Poly Pizza",
-    url: "https://poly.pizza/",
-    description: "Thousands of free low-poly 3D models with CC0 license",
-    badge: "3D CC0",
-    category: "3d",
-  },
-  {
-    name: "Quaternius",
-    url: "https://quaternius.com/",
-    description: "Modular low-poly 3D models and animated characters",
-    badge: "3D CC0",
-    category: "3d",
-  },
-  {
-    name: "Game-Icons.net",
-    url: "https://game-icons.net/",
-    description: "Over 4,000 free SVG/PNG RPG and UI vector icons",
-    badge: "Icons CC-BY",
-    category: "ui",
-  },
-  {
-    name: "AmbientCG",
-    url: "https://ambientcg.com/",
-    description: "Public domain (CC0) PBR materials, textures, and HDRI",
-    badge: "PBR CC0",
-    category: "textures",
-  },
-  {
-    name: "Epic Fab Free",
-    url: "https://www.fab.com/",
-    description: "Unreal Engine & Fab official free marketplace content",
-    badge: "Fab Free",
-    category: "all",
-  },
-  {
-    name: "Unity Free Assets",
-    url: "https://assetstore.unity.com/?category=2d%7C3d%7Caudio&free=true",
-    description: "Free 2D, 3D, and audio packages on Unity Asset Store",
-    badge: "Unity",
-    category: "all",
-  },
-  {
-    name: "Mixamo",
-    url: "https://www.mixamo.com/",
-    description: "Free 3D character rigging and thousands of mocap animations",
-    badge: "Mocap 3D",
-    category: "3d",
-  },
-  {
-    name: "Freesound",
-    url: "https://freesound.org/",
-    description: "Collaborative database of Creative Commons audio snippets",
-    badge: "SFX",
-    category: "audio",
   },
 ];
 
@@ -173,6 +139,10 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
   pubDate?: string;
   author?: string;
   price?: string;
+  fullPrice?: string;
+  discountPercent?: number;
+  saleEnds?: string;
+  platforms?: string;
 }> {
   const results: Array<{
     title: string;
@@ -184,6 +154,10 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
     pubDate?: string;
     author?: string;
     price?: string;
+    fullPrice?: string;
+    discountPercent?: number;
+    saleEnds?: string;
+    platforms?: string;
   }> = [];
 
   if (typeof DOMParser !== "undefined") {
@@ -223,6 +197,20 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
           undefined;
         const price =
           item.querySelector("price")?.textContent?.trim() || undefined;
+        const fullPrice =
+          item.querySelector("fullPrice")?.textContent?.trim() || undefined;
+        const discountRaw = item
+          .querySelector("discountpercent")
+          ?.textContent?.trim();
+        const saleEnds =
+          item.querySelector("saleends")?.textContent?.trim() || undefined;
+        const platformsEl = item.querySelector("platforms");
+        const platforms = platformsEl
+          ? Array.from(platformsEl.children)
+              .filter((c) => c.textContent?.trim().toLowerCase() === "yes")
+              .map((c) => c.tagName)
+              .join(", ") || undefined
+          : undefined;
 
         if (title && link) {
           results.push({
@@ -235,6 +223,10 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
             pubDate,
             author,
             price,
+            fullPrice,
+            discountPercent: discountRaw ? Number(discountRaw) : undefined,
+            saleEnds,
+            platforms,
           });
         }
       });
@@ -272,6 +264,14 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
     const pubDate = getTag("pubDate") || undefined;
     const author = getTag("creator") || getTag("author") || undefined;
     const price = getTag("price") || undefined;
+    const fullPrice = getTag("fullPrice") || undefined;
+    const discountRaw = getTag("discountpercent");
+    const saleEnds = getTag("saleends") || undefined;
+    const platformsXml = getTag("platforms");
+    const platforms =
+      Array.from(platformsXml.matchAll(/<(\w+)>\s*yes\s*<\/\1>/gi))
+        .map((m) => m[1])
+        .join(", ") || undefined;
 
     if (title && link) {
       results.push({
@@ -284,6 +284,10 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
         pubDate,
         author,
         price,
+        fullPrice,
+        discountPercent: discountRaw ? Number(discountRaw) : undefined,
+        saleEnds,
+        platforms,
       });
     }
   }
@@ -291,22 +295,43 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
   return results;
 }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  windows: "Windows",
+  osx: "macOS",
+  linux: "Linux",
+  android: "Android",
+  ios: "iOS",
+  web: "Web",
+};
+
+function parsePriceNumber(price?: string): number {
+  if (!price) {return NaN;}
+  if (/^free$/i.test(price.trim())) {return 0;}
+  return parseFloat(price.replace(/[^0-9.,]/g, "").replace(",", "."));
+}
+
+/** True when an Itch sale item is a paid asset that is currently 100% off. */
+export function isFullyDiscounted(p: {
+  price?: string;
+  fullPrice?: string;
+  discountPercent?: number;
+}): boolean {
+  if (p.discountPercent === 100) {return true;}
+  return parsePriceNumber(p.fullPrice) > 0 && parsePriceNumber(p.price) === 0;
+}
+
 export function createGameAssetsService(
   cacheRepo: IGameAssetsCacheRepository,
 ) {
   return {
     /**
-     * Fetches free assets from Itch.io RSS feeds
+     * Fetches normally-paid Itch.io assets that are currently 100% off
      */
     async fetchItchAssets(): Promise<GameAssetItem[]> {
       try {
-        const feeds = [
-          "https://itch.io/game-assets/free.xml",
-          "https://itch.io/game-assets/on-sale.xml",
-          "https://itch.io/game-assets/free/tag-2d.xml",
-          "https://itch.io/game-assets/free/tag-3d.xml",
-          "https://itch.io/game-assets/free/tag-audio.xml",
-        ];
+        const feeds = [1, 2, 3].map(
+          (page) => `https://itch.io/game-assets/on-sale.xml?page=${page}`,
+        );
 
         const responses = await Promise.allSettled(
           feeds.map((url) =>
@@ -323,12 +348,13 @@ export function createGameAssetsService(
           if (res.status === "fulfilled" && res.value) {
             const parsed = parseXmlUsingDomOrRegex(res.value);
             for (const p of parsed) {
-              if (seenUrls.has(p.link)) {continue;}
+              if (seenUrls.has(p.link) || !isFullyDiscounted(p)) {continue;}
               seenUrls.add(p.link);
 
-              const category = p.category
-                ? (p.category.toLowerCase() as AssetCategory)
-                : inferCategoryFromText(p.title + " " + p.description);
+              const platformList = (p.platforms || "")
+                .split(", ")
+                .filter(Boolean)
+                .map((k) => PLATFORM_LABELS[k.toLowerCase()] || k);
 
               items.push({
                 id: `itch-${p.guid || p.link}`,
@@ -339,11 +365,16 @@ export function createGameAssetsService(
                   "https://img.itch.zone/aW1hZ2UyL2phbS80MTM1ODIvMjUyNDU0MTEucG5n/original/elNgTZ.png",
                 description: p.description,
                 source: "itch",
-                category,
-                license: p.price ? `Free (${p.price})` : "Free Asset",
+                category: inferCategoryFromText(p.title + " " + p.description),
+                worth: p.fullPrice || p.price || "N/A",
+                discountPercent: 100,
+                endDate: p.saleEnds,
+                platforms: ["Itch.io", ...platformList].join(", "),
+                type: "Asset Pack",
+                license: "100% Off Sale",
                 publishedDate: p.pubDate,
                 price: p.price || "$0.00",
-                isPermanent: true,
+                isPermanent: false,
               });
             }
           }
@@ -356,92 +387,7 @@ export function createGameAssetsService(
     },
 
     /**
-     * Fetches CC0 assets from Kenney.nl official feed
-     */
-    async fetchKenneyAssets(): Promise<GameAssetItem[]> {
-      try {
-        const res = await fetch("https://kenney.nl/feed", {
-          headers: { "User-Agent": "Mozilla/5.0 LifeOS" },
-        });
-        if (!res.ok) {return [];}
-        const text = await res.text();
-        const parsed = parseXmlUsingDomOrRegex(text);
-
-        return parsed.map((p) => {
-          let cat: AssetCategory = "2d";
-          if (p.category) {
-            const cLower = p.category.toLowerCase();
-            if (cLower.includes("3d")) {cat = "3d";}
-            else if (cLower.includes("audio")) {cat = "audio";}
-            else if (cLower.includes("ui")) {cat = "ui";}
-          } else {
-            cat = inferCategoryFromText(p.title + " " + p.description);
-          }
-
-          return {
-            id: `kenney-${p.guid || p.link}`,
-            title: p.title,
-            link: p.link,
-            thumbnail:
-              p.image ||
-              "https://kenney.nl/assets/logo.png",
-            description: p.description,
-            source: "kenney",
-            category: cat,
-            license: "CC0 1.0 Universal (Public Domain)",
-            author: "Kenney",
-            publishedDate: p.pubDate,
-            price: "Free (CC0)",
-            isPermanent: true,
-          };
-        });
-      } catch (err) {
-        logger.error("gameAssetsService: Failed to fetch Kenney assets:", err);
-        return [];
-      }
-    },
-
-    /**
-     * Fetches open source assets from OpenGameArt.org
-     */
-    async fetchOpenGameArtAssets(): Promise<GameAssetItem[]> {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 6000);
-
-        const res = await fetch("https://opengameart.org/rss.xml", {
-          signal: controller.signal,
-          headers: { "User-Agent": "Mozilla/5.0 LifeOS" },
-        });
-        clearTimeout(timeout);
-        if (!res.ok) {return [];}
-        const text = await res.text();
-        const parsed = parseXmlUsingDomOrRegex(text);
-
-        return parsed.map((p) => ({
-          id: `oga-${p.guid || p.link}`,
-          title: p.title,
-          link: p.link,
-          thumbnail:
-            p.image ||
-            "https://opengameart.org/sites/default/files/OGA_Logo_Icon_small.png",
-          description: p.description,
-          source: "opengameart",
-          category: inferCategoryFromText(p.title + " " + p.description),
-          license: "Open Source / CC",
-          author: p.author || "OpenGameArt Community",
-          publishedDate: p.pubDate,
-          price: "Free",
-          isPermanent: true,
-        }));
-      } catch (err) {
-        logger.warn("gameAssetsService: OpenGameArt fetch skipped or timed out:", err);
-        return [];
-      }
-    },
-
-    /**
-     * Fetches loot, DLCs and game sound/asset giveaways from GamerPower
+     * Fetches limited-time free DLC, loot and asset giveaways from GamerPower
      */
     async fetchGamerPowerLoot(): Promise<GameAssetItem[]> {
       try {
@@ -452,28 +398,35 @@ export function createGameAssetsService(
         const data = await res.json();
         if (!Array.isArray(data)) {return [];}
 
-        return data.slice(0, 30).map((item: Record<string, unknown>) => ({
-          id: `gp-${item.id}`,
-          title: (item.title as string) || "Free Loot Pack",
-          link:
-            (item.open_giveaway_url as string) ||
-            (item.gamerpower_url as string) ||
-            "https://www.gamerpower.com",
-          thumbnail:
-            (item.thumbnail as string) ||
-            (item.image as string) ||
-            "",
-          description:
-            (item.description as string) ||
-            (item.instructions as string) ||
-            "",
-          source: "gamerpower",
-          category: "loot",
-          license: (item.worth as string) || "Free Promo",
-          publishedDate: (item.published_date as string) || undefined,
-          price: (item.worth as string) || "Free",
-          isPermanent: false,
-        }));
+        return data.map((item: Record<string, unknown>) => {
+          const title = (item.title as string) || "Free Loot Pack";
+          const description =
+            (item.description as string) || (item.instructions as string) || "";
+          const inferred = inferCategoryFromText(title + " " + description);
+          return {
+            id: `gp-${item.id}`,
+            title,
+            link:
+              (item.open_giveaway_url as string) ||
+              (item.gamerpower_url as string) ||
+              "https://www.gamerpower.com",
+            thumbnail:
+              (item.thumbnail as string) || (item.image as string) || "",
+            description,
+            source: "gamerpower" as const,
+            category: inferred === "2d" ? ("loot" as const) : inferred,
+            worth: (item.worth as string) || "N/A",
+            discountPercent: 100,
+            endDate: (item.end_date as string) || undefined,
+            platforms: (item.platforms as string) || "PC",
+            instructions: (item.instructions as string) || undefined,
+            type: (item.type as string) || "Loot",
+            license: "Limited-Time Giveaway",
+            publishedDate: (item.published_date as string) || undefined,
+            price: "$0.00",
+            isPermanent: false,
+          };
+        });
       } catch (err) {
         logger.error("gameAssetsService: Failed to fetch GamerPower loot:", err);
         return [];
@@ -496,18 +449,14 @@ export function createGameAssetsService(
       }
 
       try {
-        const [itchRes, kenneyRes, ogaRes, gpRes] = await Promise.allSettled([
-          this.fetchItchAssets(),
-          this.fetchKenneyAssets(),
-          this.fetchOpenGameArtAssets(),
+        const [gpRes, itchRes] = await Promise.allSettled([
           this.fetchGamerPowerLoot(),
+          this.fetchItchAssets(),
         ]);
 
         const allItems: GameAssetItem[] = [];
-        if (itchRes.status === "fulfilled") {allItems.push(...itchRes.value);}
-        if (kenneyRes.status === "fulfilled") {allItems.push(...kenneyRes.value);}
-        if (ogaRes.status === "fulfilled") {allItems.push(...ogaRes.value);}
         if (gpRes.status === "fulfilled") {allItems.push(...gpRes.value);}
+        if (itchRes.status === "fulfilled") {allItems.push(...itchRes.value);}
 
         // Deduplicate by URL/ID
         const uniqueMap = new Map<string, GameAssetItem>();
