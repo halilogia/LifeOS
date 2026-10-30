@@ -40,7 +40,7 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
         {/* Curated Hubs Shortcuts */}
         <AssetHubsBar
           hubs={assetHubs}
-          titleLabel={t.game_assets_hubs_title || "⚡ Popüler Ücretsiz Varlık Merkezleri (Quick Hubs)"}
+          titleLabel={t.game_assets_hubs_title || "⚡ 100% İndirim & Fırsat Portalları (Quick Hubs)"}
         />
 
         {/* Filter and Search Bar */}
@@ -127,17 +127,9 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
         {/* Footer Attribution */}
         <footer className="gamerpower-attribution game-assets-attribution">
           <p>
-            Asset feeds provided by{" "}
+            100% off asset feeds & giveaways provided by{" "}
             <a href="https://itch.io" target="_blank" rel="noopener noreferrer">
               Itch.io
-            </a>
-            ,{" "}
-            <a href="https://kenney.nl" target="_blank" rel="noopener noreferrer">
-              Kenney.nl (CC0)
-            </a>
-            ,{" "}
-            <a href="https://opengameart.org" target="_blank" rel="noopener noreferrer">
-              OpenGameArt.org
             </a>{" "}
             &{" "}
             <a href="https://www.gamerpower.com" target="_blank" rel="noopener noreferrer">

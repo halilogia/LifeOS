@@ -49,7 +49,7 @@ export function GameAssetsFilterBar({
           </h2>
           <p className="game-assets-subtitle">
             {t.game_assets_subtitle ||
-              "Oyun projeleriniz için 2D, 3D, ses, UI ve CC0 kamu malı varlıklar"}
+              "Normalde ücretli olup sınırlı süre için %100 indirime giren veya ücretsiz dağıtılan 2D/3D modeller, ses paketleri ve geliştirici varlıkları"}
           </p>
         </div>
 

@@ -72,6 +72,58 @@ describe("gameAssetsService", () => {
     expect(result[0].discountPercent).toBe(100);
   });
 
+  it("rejects stale cache containing old sources and fetches fresh", async () => {
+    const staleItem = {
+      id: "kenney-1",
+      title: "Old Kenney Pack",
+      link: "https://kenney.nl/assets/pack",
+      thumbnail: "",
+      description: "old",
+      source: "kenney" as any,
+      category: "2d" as const,
+      worth: "N/A",
+      discountPercent: 100,
+    };
+
+    const repo = createMockRepo({
+      timestamp: Date.now() - 1000,
+      data: [staleItem as any],
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("gamerpower")) {
+          return {
+            ok: true,
+            json: async () => [
+              {
+                id: 101,
+                title: "Fresh Deal",
+                worth: "$10.00",
+                thumbnail: "",
+                description: "deal",
+                platforms: "PC",
+                type: "DLC",
+                status: "Active",
+              },
+            ],
+          };
+        }
+        return { ok: true, text: async () => "" };
+      })
+    );
+
+    try {
+      const service = createGameAssetsService(repo);
+      const result = await service.fetchAllAssets();
+      expect(result.some((r) => r.title === "Fresh Deal")).toBe(true);
+      expect(result.some((r) => r.title === "Old Kenney Pack")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps only 100% discounted Itch items", async () => {
     const xml = (title: string, price: string, full: string, pct: number) =>
       `<item><guid>https://a.itch.io/${title}</guid><title>${title}</title><plainTitle>${title}</plainTitle><link>https://a.itch.io/${title}</link><description>pack</description><price>${price}</price><fullPrice>${full}</fullPrice><discountpercent>${pct}</discountpercent><saleends>Thu, 29 Oct 2026 22:00:00 GMT</saleends><platforms><windows>yes</windows></platforms></item>`;

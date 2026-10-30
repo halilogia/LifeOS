@@ -57,11 +57,11 @@ export const ASSET_HUBS: AssetHubShortcut[] = [
     category: "all",
   },
   {
-    name: "Kenney CC0 (Reference Public Domain)",
-    url: "https://kenney.nl/assets",
-    description: "Public domain game assets reference",
-    badge: "CC0",
-    category: "all",
+    name: "GamerPower Free Keys & Loot",
+    url: "https://www.gamerpower.com/giveaways?type=loot&platform=pc",
+    description: "Free limited-time developer keys, sound packs and loot",
+    badge: "Free Claim",
+    category: "loot",
   },
 ];
 
@@ -311,6 +311,19 @@ function parsePriceNumber(price?: string): number {
 }
 
 /** True when an Itch sale item is a paid asset that is currently 100% off. */
+
+function isValidDealCache(cached: CachedGameAssets | null): boolean {
+  if (!cached || !Array.isArray(cached.data) || cached.data.length === 0) {
+    return false;
+  }
+  return cached.data.every(
+    (item) =>
+      item.discountPercent === 100 &&
+      (item.source as string) !== "kenney" &&
+      (item.source as string) !== "opengameart",
+  );
+}
+
 export function isFullyDiscounted(p: {
   price?: string;
   fullPrice?: string;
@@ -442,7 +455,7 @@ export function createGameAssetsService(
         if (
           cached &&
           Date.now() - cached.timestamp < ASSETS_CACHE_EXPIRY &&
-          cached.data.length > 0
+          isValidDealCache(cached)
         ) {
           return cached.data;
         }
@@ -474,16 +487,16 @@ export function createGameAssetsService(
 
         // Fallback to expired cache if fetch yielded 0 items
         const cached = await cacheRepo.getAssetsCache();
-        if (cached && cached.data.length > 0) {
-          return cached.data;
+        if (isValidDealCache(cached)) {
+          return cached!.data;
         }
 
         return [];
       } catch (err) {
         logger.error("gameAssetsService: Failed to fetch all assets:", err);
         const cached = await cacheRepo.getAssetsCache();
-        if (cached && cached.data.length > 0) {
-          return cached.data;
+        if (isValidDealCache(cached)) {
+          return cached!.data;
         }
         throw err;
       }
