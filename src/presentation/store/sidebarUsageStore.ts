@@ -16,6 +16,33 @@ const LAST_USED_KEY = "sidebarLastUsed";
 const PINNED_KEY = "sidebarPinned";
 const HIDDEN_KEY = "sidebarHidden";
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 saat recency bonus penceresi
+const RETIRED_VIEW_KEYS = new Set(["gov-jobs", "rss"]);
+
+function migrateViewList(values: string[]): string[] {
+  if (!values.some((key) => RETIRED_VIEW_KEYS.has(key))) return values;
+  const migrated = values.map((key) =>
+    RETIRED_VIEW_KEYS.has(key) ? "news" : key,
+  );
+  return [...new Set(migrated)];
+}
+
+function migrateViewStats(
+  values: Record<string, number>,
+): Record<string, number> {
+  const legacyValues = [...RETIRED_VIEW_KEYS]
+    .map((key) => values[key])
+    .filter((value): value is number => typeof value === "number");
+  if (legacyValues.length === 0) return values;
+
+  const migrated = { ...values };
+  for (const key of RETIRED_VIEW_KEYS) {
+    delete migrated[key];
+  }
+  if (legacyValues.length > 0) {
+    migrated.news = Math.max(migrated.news || 0, ...legacyValues);
+  }
+  return migrated;
+}
 
 interface LastUsedMap {
   [viewKey: string]: number; // ms timestamp
@@ -63,12 +90,26 @@ export const useSidebarUsageStore = create<SidebarUsageState>()((set, get) => ({
   _saveTimer: null,
 
   load: async () => {
-    const usage =
+    const storedUsage =
       (await getStorageItem<Record<string, number>>(USAGE_KEY)) || {};
-    const lastUsed = (await getStorageItem<LastUsedMap>(LAST_USED_KEY)) || {};
+    const storedLastUsed =
+      (await getStorageItem<LastUsedMap>(LAST_USED_KEY)) || {};
     const autoSortRaw = await getStorageItem<boolean>(AUTO_SORT_KEY);
-    const pinnedViews = (await getStorageItem<string[]>(PINNED_KEY)) || [];
-    const hiddenViews = (await getStorageItem<string[]>(HIDDEN_KEY)) || [];
+    const storedPinnedViews = (await getStorageItem<string[]>(PINNED_KEY)) || [];
+    const storedHiddenViews = (await getStorageItem<string[]>(HIDDEN_KEY)) || [];
+    const usage = migrateViewStats(storedUsage);
+    const lastUsed = migrateViewStats(storedLastUsed);
+    const pinnedViews = migrateViewList(storedPinnedViews);
+    const hiddenViews = migrateViewList(storedHiddenViews);
+
+    if (usage !== storedUsage) await setStorageItem(USAGE_KEY, usage);
+    if (lastUsed !== storedLastUsed) await setStorageItem(LAST_USED_KEY, lastUsed);
+    if (pinnedViews !== storedPinnedViews) {
+      await setStorageItem(PINNED_KEY, pinnedViews);
+    }
+    if (hiddenViews !== storedHiddenViews) {
+      await setStorageItem(HIDDEN_KEY, hiddenViews);
+    }
     set({
       usage,
       lastUsed,

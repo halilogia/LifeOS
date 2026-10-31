@@ -15,14 +15,30 @@ export default defineConfig({
         isBuildingScripts = true;
 
         try {
+          const preactCompatAliases = {
+            "@": path.resolve(__dirname, "./src"),
+            react: path.resolve(__dirname, "./node_modules/preact/compat"),
+            "react-dom": path.resolve(__dirname, "./node_modules/preact/compat"),
+            "react/jsx-runtime": path.resolve(
+              __dirname,
+              "./node_modules/preact/jsx-runtime",
+            ),
+          };
+
           // Build background.js standalone
           await viteBuild({
             configFile: false,
+            plugins: [preact()],
             build: {
               outDir: path.resolve(__dirname, "dist"),
               emptyOutDir: false,
               minify: true,
               rollupOptions: {
+                // iife output has no import.meta; silence EMPTY_IMPORT_META
+                onwarn(warning, defaultHandler) {
+                  if (warning.code === "EMPTY_IMPORT_META") return;
+                  defaultHandler(warning);
+                },
                 input: path.resolve(__dirname, "src/background/backgroundMain.ts"),
                 output: {
                   entryFileNames: "background.js",
@@ -31,20 +47,24 @@ export default defineConfig({
               },
             },
             resolve: {
-              alias: {
-                "@": path.resolve(__dirname, "./src"),
-              },
+              alias: preactCompatAliases,
             },
           });
 
           // Build content.js standalone
           await viteBuild({
             configFile: false,
+            plugins: [preact()],
             build: {
               outDir: path.resolve(__dirname, "dist"),
               emptyOutDir: false,
               minify: true,
               rollupOptions: {
+                // iife output has no import.meta; silence EMPTY_IMPORT_META
+                onwarn(warning, defaultHandler) {
+                  if (warning.code === "EMPTY_IMPORT_META") return;
+                  defaultHandler(warning);
+                },
                 input: path.resolve(__dirname, "src/content/contentMain.ts"),
                 output: {
                   entryFileNames: "content.js",
@@ -53,9 +73,7 @@ export default defineConfig({
               },
             },
             resolve: {
-              alias: {
-                "@": path.resolve(__dirname, "./src"),
-              },
+              alias: preactCompatAliases,
             },
           });
         } finally {

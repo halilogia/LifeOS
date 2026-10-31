@@ -9,7 +9,7 @@ import { initAlarmNotificationHandler } from "./handlers/alarmNotificationHandle
 import { initContextMenuHandler } from "./handlers/contextMenuHandler.js";
 import { handleMediaAndTabMessage } from "./handlers/mediaAndTabHandler.js";
 import { handleRuntimeMessage } from "./handlers/runtimeMessageHandler.js";
-import { initRssSyncHandler } from "./handlers/rssSyncHandler.js";
+import { handleRssMessage, initRssSyncHandler } from "./handlers/rssSyncHandler.js";
 import {
   handleTabSuspendMessage,
   initTabSuspendHandler,
@@ -27,6 +27,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // 1. Dispatch media, offscreen audio, and tab volume booster events
   const handledMedia = handleMediaAndTabMessage(message, sender, sendResponse);
   if (handledMedia) {
+    return true;
+  }
+
+  // 2. Dispatch RSS feed and sync events
+  const handledRss = handleRssMessage(message, sender, sendResponse);
+  if (handledRss) {
     return true;
   }
 

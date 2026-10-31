@@ -1,0 +1,114 @@
+{
+  "manifest_version": 3,
+  "name": "Life OS - Personal Dashboard",
+  "version": "1.0.0",
+  "description": "Kişisel yaşam yönetimi, KPSS takibi, Pomodoro, Namaz vakitleri ve Hıfız özellikli tamamen kişiselleştirilmiş bir New Tab arayüzü.",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": [
+    "storage",
+    "notifications",
+    "tabs",
+    "alarms",
+    "identity",
+    "sidePanel",
+    "tabGroups",
+    "contextMenus",
+    "tabCapture",
+    "offscreen",
+    "scripting",
+    "downloads"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; frame-src 'self' blob: data:; img-src 'self' blob: data: https:;"
+  },
+  "host_permissions": [
+    "https://*/*",
+    "https://www.gamerpower.com/*",
+    "https://query2.finance.yahoo.com/*",
+    "https://query1.finance.yahoo.com/*",
+    "https://openrouter.ai/*",
+    "https://api.aladhan.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://translate.googleapis.com/*",
+    "https://halkarz.com/*",
+    "https://www.youtube.com/*",
+    "https://*.youtube.com/*",
+    "https://*.x.com/*",
+    "https://*.twitter.com/*",
+    "https://*.instagram.com/*",
+    "https://*.facebook.com/*",
+    "https://*.tiktok.com/*",
+    "https://web.whatsapp.com/*",
+    "https://web.telegram.org/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*",
+    "https://copilot.microsoft.com/*"
+  ],
+  "oauth2": {
+    "client_id": "1061579928611-pgijn1nbhseg9pvkf72ooo6j8re44flb.apps.googleusercontent.com",
+    "scopes": [
+      "email",
+      "https://www.googleapis.com/auth/tasks",
+      "https://www.googleapis.com/auth/calendar.readonly",
+      "https://www.googleapis.com/auth/drive.appdata"
+    ]
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "Life OS - Personal Dashboard"
+  },
+  "commands": {
+    "open_companion_ai": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E",
+        "mac": "Command+Shift+E"
+      },
+      "description": "Life OS Web Copilot / Companion AI Yan Panelini Aç"
+    },
+    "_execute_side_panel": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E",
+        "mac": "Command+Shift+E"
+      },
+      "description": "Life OS Web Copilot Yan Panelini Aç/Kapat"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>",
+        "https://*.youtube.com/*",
+        "https://*.x.com/*",
+        "https://*.twitter.com/*",
+        "https://*.instagram.com/*",
+        "https://*.facebook.com/*",
+        "https://*.tiktok.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs+n8cudO0fQLrQp1azd+K3W5e/FDua/DuI5zOML1MIkXYre4q6TzJQmJ0NPElceMhBlEC4ieoM/7T/igCo5YrIA/esEAwWkmlu3ZPZjFMpCm3vBzlTBc5Qi0IYTSWCHi6JUFZ5esUPa7hOGZV0dFP4KAKHP8a39ma6Tz5S8neUl0Bx4qRh1Gql34drxK2ZpjJksm1LvScr7KnDowEQT96bPzHx1MUIyF8gEb9CC8zFm1OOZCvZb358N7dqONdiHi0SO/8sope8KP+PSKAGZY+DpCBvU8emNzFXWZaWQzu1XClkH6C2n6RtxY0bw+GF0oavg5WIzISH5bepRFmr/XnQIDAQAB"
+}

@@ -150,8 +150,8 @@ export function Sidebar({
         return t.sidebar_calendar;
       case "srs":
         return t.sidebar_srs;
-      case "rss":
-        return t.rss_sidebar || "RSS";
+      case "news":
+        return t.rss_sidebar || "News";
       case "hifiz":
         return t.sidebar_hifiz;
       case "prayer":
@@ -168,8 +168,6 @@ export function Sidebar({
         return t.sidebar_game_assets || "Ücretsiz Assetler";
       case "city-pulse":
         return t.sidebar_city_pulse;
-      case "gov-jobs":
-        return t.sidebar_gov_jobs || "Kamu İşe Alım";
       case "bist":
         return t.sidebar_bist;
       case "network":

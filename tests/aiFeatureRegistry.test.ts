@@ -9,9 +9,7 @@ import {
 import type { ITodoRepository } from "@/domain/repositories/ITodoRepository.js";
 import type { INoteRepository, Note } from "@/domain/repositories/INoteRepository.js";
 import type { IMemoryRepository } from "@/domain/repositories/IMemoryRepository.js";
-import type { IMediaRepository } from "@/domain/repositories/IMediaRepository.js";
 import type { Todo } from "@/domain/entities/Todo.js";
-import type { MediaItem } from "@/types/media.js";
 
 class MockTodoRepo implements ITodoRepository {
   public todos: Todo[] = [];
@@ -46,32 +44,10 @@ class MockMemoryRepo implements IMemoryRepository {
   }
 }
 
-class MockMediaRepo implements IMediaRepository {
-  public items: MediaItem[] = [];
-  async getItems(): Promise<MediaItem[]> {
-    return [...this.items];
-  }
-  async saveItems(items: MediaItem[]): Promise<void> {
-    this.items = [...items];
-  }
-  async getItemById(id: string): Promise<MediaItem | null> {
-    return this.items.find((i) => i.id === id) || null;
-  }
-  async saveItem(item: MediaItem): Promise<void> {
-    const idx = this.items.findIndex((i) => i.id === item.id);
-    if (idx >= 0) this.items[idx] = item;
-    else this.items.unshift(item);
-  }
-  async deleteItem(id: string): Promise<void> {
-    this.items = this.items.filter((i) => i.id !== id);
-  }
-}
-
 describe("Extensible AI Feature Registry & Multi-Page Bridge", () => {
   let todoRepo: MockTodoRepo;
   let noteRepo: MockNoteRepo;
   let memoryRepo: MockMemoryRepo;
-  let mediaRepo: MockMediaRepo;
   let execCtx: AiActionExecutionContext;
 
   beforeEach(() => {
@@ -81,14 +57,12 @@ describe("Extensible AI Feature Registry & Multi-Page Bridge", () => {
     todoRepo = new MockTodoRepo();
     noteRepo = new MockNoteRepo();
     memoryRepo = new MockMemoryRepo();
-    mediaRepo = new MockMediaRepo();
 
     execCtx = {
       lang: "tr",
       todoRepo,
       noteRepo,
       memoryRepo,
-      mediaRepo,
     };
   });
 
@@ -98,7 +72,6 @@ describe("Extensible AI Feature Registry & Multi-Page Bridge", () => {
 
     expect(ids).toContain("navigation");
     expect(ids).toContain("tasks");
-    expect(ids).toContain("media_vault");
     expect(ids).toContain("pomodoro");
     expect(ids).toContain("routines");
     expect(ids).toContain("bist");
@@ -114,8 +87,6 @@ describe("Extensible AI Feature Registry & Multi-Page Bridge", () => {
     expect(prompt).toContain("CAPABILITIES & ACTIONS:");
     expect(prompt).toContain("navigate_view");
     expect(prompt).toContain("control_pomodoro");
-    expect(prompt).toContain("add_media");
-    expect(prompt).toContain("batch_add_media");
     expect(prompt).toContain("create_task");
     expect(prompt).toContain("batch_create_tasks");
     expect(prompt).toContain("add_stock_watchlist");
@@ -139,25 +110,10 @@ describe("Extensible AI Feature Registry & Multi-Page Bridge", () => {
       },
     ];
 
-    mediaRepo.items = [
-      {
-        id: "m1",
-        type: "book",
-        title: "1984",
-        status: "in_progress",
-        rating: 9,
-        favorite: true,
-        bookProgress: { currentPage: 80, totalPages: 350, quotes: [] },
-        createdAt: "",
-        updatedAt: "",
-      },
-    ];
-
     const snapshot = await aiFeatureRegistry.gatherAllContextSnapshots(execCtx);
 
     expect(snapshot).toContain("CANLI KULLANICI & DASHBOARD SİSTEM BAĞLAMI");
     expect(snapshot).toContain("Kitap Oku");
-    expect(snapshot).toContain("1984");
     expect(snapshot).toContain("Alışkanlık Zinciri / Rutinler");
   });
 

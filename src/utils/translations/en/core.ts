@@ -156,8 +156,6 @@ export const core = {
   sidebar_free_games: "Free Games",
   sidebar_game_assets: "Free Game Assets",
   sidebar_city_pulse: "City Events",
-  sidebar_gov_jobs: "Gov Jobs & Career Gateway",
-  sidebar_gov_jobs_short: "Gov Jobs",
   sidebar_bist: "BIST & IPOs",
   sidebar_bist_short: "IPOs & Stocks",
   sidebar_hide_item: "Hide from Sidebar",

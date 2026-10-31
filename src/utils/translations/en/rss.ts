@@ -1,11 +1,11 @@
 export const rss = {
-  rss_title: "RSS Reader",
-  rss_desc: "Follow RSS feeds from your favorite sites.",
-  rss_add_feed: "Add Feed",
-  rss_add_placeholder: "Enter RSS URL...",
+  rss_title: "News",
+  rss_desc: "Follow current stories from sources you trust.",
+  rss_add_feed: "Add News Source",
+  rss_add_placeholder: "Enter a news source RSS URL...",
   rss_add_btn: "Add",
   rss_refresh: "Refresh",
-  rss_empty: "No feeds yet. Right-click to save an RSS feed or add a URL.",
+  rss_empty: "No news sources yet. Add an RSS URL to get started.",
   rss_unread: "{count} unread",
   rss_mark_read: "Read",
   rss_delete: "Delete",
@@ -19,5 +19,5 @@ export const rss = {
   rss_last_sync: "Last sync: {time}",
   rss_auto_sync: "Auto-sync runs every 30 minutes.",
   rss_no_items: "No items in this feed yet.",
-  rss_sidebar: "RSS",
+  rss_sidebar: "News",
 };

@@ -268,12 +268,11 @@ Ters yön (component içinde `chrome.storage` veya `fetch`) **yasaktır**.
 | FreeGamesView         | gamesService, useFreeGames                                | local      | freegames/ (2) + GameCard.tsx                                        |
 | GameAssetsView        | gameAssetsService, useGameAssets                          | local      | gameassets/ (2)                                                     |
 | CityPulseView         | cityPulseService, useCityPulse                            | local      | citypulse/ (2)                                                      |
-| GovJobsView           | govJobsService, useGovJobs                                | local      | govjobs/ (4: Header, FilterBar, JobCard, HubsBar)                   |
 | NotesView             | zettelkastenEngine, useNotes                              | sync       | notes/ (16)                                                         |
 | AIChatView            | aiChatService, aiFeatureRegistry                          | sync+local | aichat/ (11)                                                        |
 | ArcadeView            | arcadeService                                             | local      | arcade/ (6)                                                         |
 | DetoxView             | detoxBlocker, distractionCleaner                          | sync+local | detox/ (5)                                                          |
-| RssView               | rssService                                                | sync+local | RssView.tsx (tuval)                                                 |
+| NewsView              | rssService                                                | sync+local | NewsView.tsx (tuval)                                                |
 | WillpowerView         | useWillpower                                              | sync+local | —                                                                   |
 | EisenhowerView        | todo repo, useEisenhower                                  | sync       | eisenhower/ (2)                                                     |
 | SettingsDrawer        | settings repos                                            | sync       | settings/ (15)                                                      |

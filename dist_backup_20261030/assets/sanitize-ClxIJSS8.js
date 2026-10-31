@@ -1,0 +1,1 @@
+function e(e){return e?String(e).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#x27;`):``}function t(t){return e(t)}function n(e){if(!e)return`#`;let n=String(e).trim();return/^(?:https?|mailto|tel):/i.test(n)||n.startsWith(`/`)?t(n):`#`}export{t as n,n as r,e as t};

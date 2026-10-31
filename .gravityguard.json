@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "ARCH_PMA_HORIZONTAL_DENY": { "mode": "shadow" }
+  }
+}

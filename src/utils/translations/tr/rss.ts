@@ -1,11 +1,11 @@
 export const rss = {
-  rss_title: "RSS Takip",
-  rss_desc: "Sevdiğiniz sitelerin RSS beslemelerini takip edin.",
-  rss_add_feed: "Feed Ekle",
-  rss_add_placeholder: "RSS URL'si girin...",
+  rss_title: "Haberler",
+  rss_desc: "Güvendiğiniz kaynaklardan güncel haberleri takip edin.",
+  rss_add_feed: "Haber Kaynağı Ekle",
+  rss_add_placeholder: "Haber kaynağının RSS bağlantısı...",
   rss_add_btn: "Ekle",
   rss_refresh: "Yenile",
-  rss_empty: "Henüz feed yok. Sağ tık ile RSS kaydedin veya URL ekleyin.",
+  rss_empty: "Henüz haber kaynağı eklenmemiş. Bir RSS bağlantısı ekleyin.",
   rss_unread: "{count} okunmamış",
   rss_mark_read: "Okundu",
   rss_delete: "Sil",
@@ -19,5 +19,5 @@ export const rss = {
   rss_last_sync: "Son senkron: {time}",
   rss_auto_sync: "Otomatik senkronizasyon 30 dakikada bir çalışır.",
   rss_no_items: "Bu feed'de henüz öğe yok.",
-  rss_sidebar: "RSS",
+  rss_sidebar: "Haberler",
 };

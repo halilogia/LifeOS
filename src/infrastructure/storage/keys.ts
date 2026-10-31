@@ -46,6 +46,7 @@ export const SYNC_STOCK_CASH = "stockCash";
 
 /** Day scores (mood tracker): `Record<"YYYY-MM-DD", 1-10>`. */
 export const SYNC_DAY_SCORES = "dayScores";
+export const SYNC_MEDIA_ITEMS = "mediaItems";
 
 /** All AI-config keys for batch reads. */
 export const SYNC_AI_KEYS = [
@@ -145,6 +146,8 @@ export const LOCAL_GOV_JOBS_CACHE = "gov_jobs_cache";
 /** Kariyer Kapısı'nda incelenen ilanlar; sabit, content script ile paylaşılmak üzere types/govJobs.ts'te tanımlıdır. */
 export const LOCAL_VISITED_GOV_JOBS = "visitedGovJobs";
 export const LOCAL_TRANSLATION_CACHE = "translation_cache";
+export const LOCAL_ARCADE_GAMES = "arcade_games";
+export const LOCAL_NETWORK_DIAGNOSTICS_HISTORY = "network_diagnostics_history";
 
 /** Template for prayer calendar keys: `prayer_calendar_{city}_{year}_{month}`. */
 export const PRAYER_CALENDAR_PREFIX = "prayer_calendar_";

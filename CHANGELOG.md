@@ -10,6 +10,11 @@ Bu dosya, **Life OS - Personal Dashboard** eklentisinin geliştirilme aşamalar�
 
 ## [Unreleased] — 2026-10-04 (Architectural Hardening & Governance)
 
+### Test & Derleme İyileştirmeleri
+- **`kariyerKapisiTracker` testleri (T1)**: `tests/kariyerKapisiTracker.test.ts` eklendi; host eşleşmesi, tıklamada `chrome.storage.local` kaydı (id tekilleştirme, `MAX_VISITED_GOV_JOBS` sınırı), "İncelendi" rozeti ve MutationObserver ile yeniden tarama sahte DOM üzerinden doğrulanıyor.
+- **`govJobsService` sembol testleri (T3)**: `isVisitedJob` ve `parseVisitedGovJobs` doğrudan assert ediliyor.
+- **Derleme**: iife arka plan/içerik betiği derlemelerinde çıkan `[EMPTY_IMPORT_META]` uyarısı `vite.config.ts` içinde `onwarn` filtresiyle bastırıldı.
+
 ### Güvenlik & Browser Agent Güven Sınırı (P0)
 - **Deterministik Eylem Politikası Motoru (`agentActionPolicy.ts`)**: Browser Agent'ın sayfa bağlamından ürettiği DOM eylemleri Zod şeması ile sıkı doğrulandı, okuma (`READ_ONLY`) ve yan-etkili/mutating (`MUTATING_SIDE_EFFECT`) olarak sınıflandırıldı.
 - **Kullanıcı Onayı & Etkileşim Kartı (`ActionApprovalCard.tsx`)**: Tıklama (`click`) ve form doldurma (`type`) gibi yan-etkili işlemler kullanıcının açık onayı olmadan doğrudan icra edilmez; side panel üzerinde hedef eleman ve parametreleri gösteren interaktif onay kartı sunulur.
@@ -33,6 +38,11 @@ Bu dosya, **Life OS - Personal Dashboard** eklentisinin geliştirilme aşamalar�
 
 ### Arka Plan Güvenilirliği (P1)
 - **MV3 Servis Çalışanı Yaşam Döngüsü**: `screentimeTracker.ts` içindeki `setInterval` yapısı `chrome.alarms` ve `chrome.runtime.onSuspend` ile güçlendirildi.
+
+### Kamu İşe Alım: İncelenen İlanlar (Kariyer Kapısı)
+- **"İncelenenler" paneli**: Kariyer Kapısı'nda incelenen ilanlar (`chrome.storage.local["visitedGovJobs"]`) New Tab "Kamu İşe Alım" panelinde listelenir; `chrome.storage.onChanged` ile canlı güncellenir, kartta "İncelendi" rozeti, KPSS puan türü + taban puan, kontenjan ve bölüm/şart bilgisi gösterilir.
+- **Bilinmeyen son tarih**: `deadline === ""` olan ilanlar artık yanlışlıkla "Son Gün / Acil" sayılmaz; süresi dolmuş da kabul edilmez, kartta "Son tarih belirtilmedi" görünür. `daysLeft`/`isExpired` her okumada yeniden hesaplanır.
+- **Mimari**: `IVisitedGovJobsRepository` + `ChromeStorageVisitedGovJobsRepository` (salt okunur), `govJobsService` birleştirme/doğrulama fonksiyonları, `GovJobStatusFilter` içine `visited`, aramaya `educationField` ve `kpssMinScore` eklendi.
 
 ---
 

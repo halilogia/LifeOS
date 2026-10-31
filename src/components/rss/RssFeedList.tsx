@@ -1,7 +1,7 @@
 /**
  * RssFeedList.tsx
  * RSS feed sidebar — feed butonları, favicon, okunmamış sayısı.
- * Parça: RssView tuvali props ile besler.
+ * Parça: NewsView tuvali props ile besler.
  */
 
 import type { RssFeed } from "@/domain/repositories/IRssRepository.js";

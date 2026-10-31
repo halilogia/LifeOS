@@ -1,7 +1,7 @@
 /**
  * RssItemList.tsx
  * RSS item listesi — seçili feed başlığı, sil butonu, item kartları.
- * Parça: RssView tuvali props ile besler.
+ * Parça: NewsView tuvali props ile besler.
  */
 
 import type { RssFeed, RssItem } from "@/domain/repositories/IRssRepository.js";
@@ -131,48 +131,75 @@ export function RssItemList({
             <div
               style={{
                 display: "flex",
-                alignItems: "flex-start",
-                gap: "8px",
+                alignItems: "center",
+                gap: "12px",
               }}
             >
-              <span
-                style={{
-                  flex: 1,
-                  color: item.read ? "#94a3b8" : "#f8fafc",
-                  fontWeight: item.read ? 500 : 700,
-                  fontSize: "0.88rem",
-                  lineHeight: 1.4,
-                }}
-              >
-                {item.title}
-              </span>
-              <span
-                style={{
-                  color: "#64748b",
-                  fontSize: "0.7rem",
-                  flexShrink: 0,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {formatDate(item.pubDate)}
-              </span>
+              {item.imageUrl && (
+                <img
+                  src={item.imageUrl}
+                  alt=""
+                  style={{
+                    width: "80px",
+                    height: "56px",
+                    borderRadius: "8px",
+                    objectFit: "cover",
+                    flexShrink: 0,
+                    border: "1px solid rgba(255,255,255,0.1)",
+                  }}
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      flex: 1,
+                      color: item.read ? "#94a3b8" : "#f8fafc",
+                      fontWeight: item.read ? 500 : 700,
+                      fontSize: "0.88rem",
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {item.title}
+                  </span>
+                  <span
+                    style={{
+                      color: "#64748b",
+                      fontSize: "0.7rem",
+                      flexShrink: 0,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {formatDate(item.pubDate)}
+                  </span>
+                </div>
+                {item.description && (
+                  <p
+                    style={{
+                      margin: "4px 0 0",
+                      color: "#64748b",
+                      fontSize: "0.78rem",
+                      lineHeight: 1.4,
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {item.description}
+                  </p>
+                )}
+              </div>
             </div>
-            {item.description && (
-              <p
-                style={{
-                  margin: "4px 0 0",
-                  color: "#64748b",
-                  fontSize: "0.78rem",
-                  lineHeight: 1.4,
-                  display: "-webkit-box",
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
-                }}
-              >
-                {item.description}
-              </p>
-            )}
           </div>
         ))
       )}

@@ -87,22 +87,6 @@ export function SidebarIcon({ itemKey }: { itemKey: string }) {
           <polyline points="2 14 8 14 11 8 14 16 17 12 22 12" />
         </svg>
       );
-    case "gov-jobs":
-      return (
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-        </svg>
-      );
     case "ai-chat":
       return (
         <svg
@@ -236,7 +220,7 @@ export function SidebarIcon({ itemKey }: { itemKey: string }) {
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
         </svg>
       );
-    case "rss":
+    case "news":
       return (
         <svg
           width="20"
@@ -248,9 +232,8 @@ export function SidebarIcon({ itemKey }: { itemKey: string }) {
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M4 11a9 9 0 0 1 9 9" />
-          <path d="M4 4a16 16 0 0 1 16 16" />
-          <circle cx="5" cy="19" r="1" />
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M7 8h4v4H7zM14 8h4M14 12h4M7 16h11" />
         </svg>
       );
     case "calendar":

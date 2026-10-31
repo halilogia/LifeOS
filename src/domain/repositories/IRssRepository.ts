@@ -22,6 +22,8 @@ export interface RssItem {
   pubDate: number;
   read: boolean;
   savedAt: number;
+  imageUrl?: string;
+  category?: string;
 }
 
 export interface IRssRepository {

@@ -83,7 +83,10 @@ interface UIState {
 
 export const useUIStore = create<UIState>()((set) => ({
   // Navigation
-  activeView: "free-games",
+  activeView:
+    (typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("view")) ||
+    "free-games",
   sidebarOrder: [],
   activeTab: "focus",
   settingsOpen: false,
@@ -234,12 +237,22 @@ export const useUIStore = create<UIState>()((set) => ({
     });
     let orderToUse: string[];
     if (savedOrder && savedOrder.length > 0) {
-      // Migration: yeni eklenen view key'leri (örn. "rss") saved order'da yoksa,
+      const retiredViews = new Set(["gov-jobs", "rss"]);
+      const oldNewsIndex = savedOrder.findIndex((key) => retiredViews.has(key));
+      const migratedOrder = savedOrder.filter((key) => !retiredViews.has(key));
+      if (oldNewsIndex >= 0 && !migratedOrder.includes("news")) {
+        const insertionIndex = savedOrder
+          .slice(0, oldNewsIndex)
+          .filter((key) => !retiredViews.has(key)).length;
+        migratedOrder.splice(insertionIndex, 0, "news");
+        chrome.storage.local.set({ [SIDEBAR_ORDER_KEY]: migratedOrder });
+      }
+      // Migration: yeni eklenen view key'leri saved order'da yoksa,
       // DEFAULT_SIDEBAR_ORDER'daki pozisyonlarına ekle. Kullanıcının sırası korunur.
-      const known = new Set(savedOrder);
+      const known = new Set(migratedOrder);
       const missing = DEFAULT_SIDEBAR_ORDER.filter((k) => !known.has(k));
       if (missing.length > 0) {
-        orderToUse = [...savedOrder];
+        orderToUse = [...migratedOrder];
         for (const key of DEFAULT_SIDEBAR_ORDER) {
           if (missing.includes(key)) {
             // DEFAULT listesindeki index'e göre sıralı ekle (kullanıcı sırasını bozmadan)
@@ -253,14 +266,22 @@ export const useUIStore = create<UIState>()((set) => ({
         // Kaydet ki bir sonraki açılışta migration tekrar çalışmasın
         chrome.storage.local.set({ [SIDEBAR_ORDER_KEY]: orderToUse });
       } else {
-        orderToUse = savedOrder;
+        orderToUse = migratedOrder;
       }
     } else {
       orderToUse = DEFAULT_SIDEBAR_ORDER;
     }
     set({ sidebarOrder: orderToUse });
     if (orderToUse && orderToUse.length > 0) {
-      set({ activeView: orderToUse[0] });
+      const urlParamView =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("view")
+          : null;
+      if (urlParamView) {
+        set({ activeView: urlParamView });
+      } else {
+        set({ activeView: orderToUse[0] });
+      }
     } else {
       set({ activeView: "free-games" });
     }

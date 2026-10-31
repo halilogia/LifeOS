@@ -156,8 +156,6 @@ export const core = {
   sidebar_free_games: "Ücretsiz Oyunlar",
   sidebar_game_assets: "Ücretsiz Assetler",
   sidebar_city_pulse: "Şehir Etkinlikleri",
-  sidebar_gov_jobs: "Kamu İşe Alım & Kariyer Kapısı",
-  sidebar_gov_jobs_short: "Kamu İlanları",
   sidebar_bist: "BIST & Halka Arz",
   sidebar_bist_short: "BIST & Arz",
   sidebar_hide_item: "Menüden Gizle",

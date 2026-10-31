@@ -1,6 +1,6 @@
 /**
  * navigationPlugin.ts
- * AI Navigation Plugin providing full routing control across all 23 LifeOS views.
+ * AI Navigation Plugin providing full routing control across active LifeOS views.
  * Clean Architecture - AI Service Layer.
  */
 
@@ -30,7 +30,7 @@ const VIEW_TITLES_TR: Record<string, string> = {
   "free-games": "Ücretsiz Oyunlar",
   "game-assets": "Oyun Varlıkları",
   "city-pulse": "Şehir Nabzı",
-  "gov-jobs": "Kamu İlanları",
+  news: "News",
   arcade: "Arcade Molası",
   detox: "Dijital Detoks",
   network: "Ağ Teşhisi & Hız",

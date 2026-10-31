@@ -36,8 +36,8 @@ const CalendarView = lazy(() =>
     default: m.CalendarView,
   })),
 );
-const RssView = lazy(() =>
-  import("@/components/RssView.js").then((m) => ({ default: m.RssView })),
+const NewsView = lazy(() =>
+  import("@/components/NewsView.js").then((m) => ({ default: m.NewsView })),
 );
 const PrayerView = lazy(() =>
   import("@/components/PrayerView.js").then((m) => ({
@@ -60,11 +60,6 @@ const GameAssetsView = lazy(() =>
 const CityPulseView = lazy(() =>
   import("@/components/CityPulseView.js").then((m) => ({
     default: m.CityPulseView,
-  })),
-);
-const GovJobsView = lazy(() =>
-  import("@/components/GovJobsView.js").then((m) => ({
-    default: m.GovJobsView,
   })),
 );
 const ArcadeView = lazy(() =>
@@ -204,8 +199,8 @@ export function ViewRouter() {
         return <SrsView lang={lang} />;
       case "calendar":
         return <CalendarView todos={todos} lang={lang} />;
-      case "rss":
-        return <RssView lang={lang} />;
+      case "news":
+        return <NewsView lang={lang} />;
       case "prayer":
         return <PrayerView lang={lang} />;
       case "kpss":
@@ -230,8 +225,6 @@ export function ViewRouter() {
         return <GameAssetsView lang={lang} />;
       case "city-pulse":
         return <CityPulseView lang={lang} />;
-      case "gov-jobs":
-        return <GovJobsView />;
       case "detox":
         return <DetoxView lang={lang} />;
       case "bist":

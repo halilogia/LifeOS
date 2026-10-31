@@ -1,0 +1,1 @@
+import{k as e}from"./keys-B9JaOlsA.js";var t=class{async getSyncSettings(){return new Promise(t=>{chrome.storage.local.get([e],n=>{let r=n[e];t(r??{enabled:!1,tasksEnabled:!1,calendarEnabled:!1})})})}async setSyncSettings(t){return new Promise(n=>{chrome.storage.local.set({[e]:t},n)})}};export{t};

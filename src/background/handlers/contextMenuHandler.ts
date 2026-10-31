@@ -47,7 +47,7 @@ function setupContextMenus(): void {
     // RSS kaydet — herhangi bir sayfa/link üzerinde
     chrome.contextMenus.create({
       id: "lifeos_rss_save",
-      title: "📡 RSS Kaydet",
+      title: "📰 Haber Kaynağına Ekle",
       contexts: ["page", "link", "selection"],
     });
   });
