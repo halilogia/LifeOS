@@ -60,179 +60,103 @@ function parseSiteUrl(blocks: XmlBlock[], feedUrl: string): string {
 // Not: Bu parser RSS 2.0 + Atom standart yapısını hedefler; malformed feed'ler
 // ya kısmi veri ya da hata döner.
 
-interface XmlBlock {
-  tag: string;
-  attrs: Record<string, string>;
-  content: string;
-  children: XmlBlock[];
-}
 
-const SELF_CLOSING_TAG_RE = /<\s*(\w+(?::\w+)?)\s*([^>]*?)\/\s*>/g;
-const OPENING_TAG_RE = /<\s*(\w+(?::\w+)?)([^>]*?)>/g;
-const CDATA_RE = /<!\[CDATA\[([\s\S]*?)\]\]>/g;
-const COMMENT_RE = /<!--[\s\S]*?-->/g;
-
-function decodeEntities(s: string): string {
-  return s
+function decodeEntities(input: string): string {
+  if (!input) return "";
+  return input
+    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCharCode(parseInt(n, 16)),
-    )
-    .replace(/&amp;/g, "&");
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16)),
+    );
 }
 
-function stripCdata(s: string): string {
-  return s.replace(CDATA_RE, "$1");
-}
-
-function stripComments(s: string): string {
-  return s.replace(COMMENT_RE, "");
-}
-
-function parseAttrs(raw: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  const re = /(\w+(?::\w+)?)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(raw)) !== null) {
-    attrs[m[1]] = m[2] ?? m[3] ?? "";
-  }
-  return attrs;
-}
-
-function parseBlocks(xml: string): XmlBlock[] {
-  // Self-closing tags çıkar (boş içerik kabul et), bütünlüğü bozmasın.
-  const stripped = stripComments(stripCdata(xml));
-
-  // Ağaç kurmak için tüm açılış/kapanış taglerini gezip depth ile içerik böl.
-  const root: XmlBlock = { tag: "#root", attrs: {}, content: "", children: [] };
-  const stack: XmlBlock[] = [root];
-  const tagRe = /<\s*(\/?)\s*(\w+(?::\w+)?)([^>]*?)>/g;
-  let m: RegExpExecArray | null;
-  let lastIndex = 0;
-  while ((m = tagRe.exec(stripped)) !== null) {
-    const closeTag = m[1] === "/";
-    const tagName = m[2];
-    const attrsRaw = m[3];
-    const before = stripped.slice(lastIndex, m.index);
-    if (stack.length > 0) {
-      stack[stack.length - 1].content += before;
-    }
-    if (closeTag) {
-      if (stack.length > 1 && stack[stack.length - 1].tag === tagName) {
-        stack.pop();
-      }
-    } else {
-      const selfClosing = /\/\s*$/.test(attrsRaw);
-      const node: XmlBlock = {
-        tag: tagName,
-        attrs: parseAttrs(attrsRaw),
-        content: "",
-        children: [],
-      };
-      stack[stack.length - 1].children.push(node);
-      if (!selfClosing) {
-        stack.push(node);
-      }
-    }
-    lastIndex = m.index + m[0].length;
-  }
-  // Kalan içerik
-  if (stack.length > 0) {
-    stack[stack.length - 1].content += stripped.slice(lastIndex);
-  }
-  return root.children;
-}
-
-function findAll(blocks: XmlBlock[], tag: string): XmlBlock[] {
-  const out: XmlBlock[] = [];
-  const walk = (bs: XmlBlock[]): void => {
-    for (const b of bs) {
-      if (b.tag === tag) {
-        out.push(b);
-      }
-      walk(b.children);
-    }
-  };
-  walk(blocks);
-  return out;
-}
-
-function findFirst(blocks: XmlBlock[], tag: string): XmlBlock | null {
-  const all = findAll(blocks, tag);
-  return all.length > 0 ? all[0] : null;
-}
-
-/** Background service worker'da fetch → text → parseBlocks zinciri. */
-function parseXmlDocument(xml: string): XmlBlock[] {
-  return parseBlocks(xml);
-}
-
-function extractBlockText(node: XmlBlock | null): string {
-  if (!node) {
-    return "";
-  }
-  // text + CDATA çözümlenmiş içerik; HTML etiketlerini de düz metne çevir.
-  const raw =
-    (node.content || "") + node.children.map((c) => c.content).join("");
-  return decodeEntities(raw)
+function cleanXmlContent(raw: string): string {
+  if (!raw) return "";
+  const cdata = raw.match(/<!\[CDATA\[([\s\S]*?)\]\]>/i);
+  const text = cdata ? cdata[1] : raw;
+  return decodeEntities(text)
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-/** RSS feed URL'sinden site favicon'u türet (google favicon servisi) */
-export function getFaviconUrl(siteUrl: string): string {
-  try {
-    const origin = new URL(siteUrl).origin;
-    return `https://www.google.com/s2/favicons?domain=${origin.replace("https://", "").replace("http://", "")}&sz=32`;
-  } catch {
-    return "";
-  }
+function extractTagValue(xml: string, tag: string): string {
+  const re = new RegExp(`<${tag}(?:\\s+[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const m = xml.match(re);
+  return m ? cleanXmlContent(m[1]) : "";
 }
 
-function parseRssItems(
-  blocks: XmlBlock[],
+function extractTagAttr(xml: string, tag: string, attr: string): string {
+  const re = new RegExp(`<${tag}\\s+[^>]*?${attr}=["']([^"']+)["'][^>]*>`, "i");
+  const m = xml.match(re);
+  return m ? m[1].trim() : "";
+}
+
+function extractFirstImage(xml: string): string {
+  const enclosure = extractTagAttr(xml, "enclosure", "url");
+  if (enclosure) return enclosure;
+  const mediaContent = extractTagAttr(xml, "media:content", "url");
+  if (mediaContent) return mediaContent;
+  const img = extractTagAttr(xml, "img", "src");
+  if (img) return img;
+  return "";
+}
+
+export function parseRssFeedDirect(
+  xml: string,
   feedId: string,
   feedUrl: string,
-): RssItem[] {
+): { title: string; siteUrl: string; items: RssItem[] } {
+  const channelMatch = xml.match(/<channel[\s>]([\s\S]*?)<\/channel>/i);
+  const channelContent = channelMatch ? channelMatch[1] : xml;
+
+  const channelTitle = extractTagValue(channelContent, "title") || "Haber Feed";
+  let siteUrl =
+    extractTagAttr(channelContent, "link", "href") ||
+    extractTagValue(channelContent, "link");
+  if (!siteUrl) {
+    try {
+      siteUrl = new URL(feedUrl).origin;
+    } catch {
+      siteUrl = feedUrl;
+    }
+  }
+
+  const itemMatches =
+    xml.match(/<item[\s>]([\s\S]*?)<\/item>/gi) ||
+    xml.match(/<entry[\s>]([\s\S]*?)<\/entry>/gi) ||
+    [];
   const now = Date.now();
-  // RSS 2.0: <item>, Atom: <entry>
-  const nodes = findAll(blocks, "item").concat(findAll(blocks, "entry"));
 
-  return nodes
-    .map((node): RssItem | null => {
-      const title =
-        extractBlockText(findFirst(node.children, "title")) || "(Başlıksız)";
-
-      const linkNode = findFirst(node.children, "link");
+  const items: RssItem[] = itemMatches
+    .map((block) => {
+      const title = extractTagValue(block, "title") || "(Başlıksız)";
       const link =
-        linkNode?.attrs.href ||
-        extractBlockText(linkNode) ||
-        extractBlockText(findFirst(node.children, "guid")) ||
+        extractTagAttr(block, "link", "href") ||
+        extractTagValue(block, "link") ||
+        extractTagValue(block, "guid") ||
         feedUrl;
-
       const guid =
-        extractBlockText(findFirst(node.children, "guid")) ||
-        extractBlockText(findFirst(node.children, "id")) ||
+        extractTagValue(block, "guid") ||
+        extractTagValue(block, "id") ||
         link;
-
-      const pubDate = parseDateText(
-        extractBlockText(findFirst(node.children, "pubDate")) ||
-          extractBlockText(findFirst(node.children, "published")) ||
-          extractBlockText(findFirst(node.children, "updated")),
-        now,
-      );
-
-      // Description — sadece düz metin (HTML etiketleri strip edilir → XSS güvenli)
+      const rawDate =
+        extractTagValue(block, "pubDate") ||
+        extractTagValue(block, "published") ||
+        extractTagValue(block, "updated");
+      const pubDate = parseDateText(rawDate, now);
       const description =
-        extractBlockText(findFirst(node.children, "description")) ||
-        extractBlockText(findFirst(node.children, "summary")) ||
-        extractBlockText(findFirst(node.children, "content")) ||
+        extractTagValue(block, "description") ||
+        extractTagValue(block, "summary") ||
+        extractTagValue(block, "content") ||
         "";
+      const imageUrl = extractFirstImage(block);
 
       return {
         id: hashString(`${feedId}:${guid}:${pubDate}`),
@@ -243,10 +167,12 @@ function parseRssItems(
         pubDate,
         read: false,
         savedAt: now,
+        ...(imageUrl ? { imageUrl } : {}),
       };
     })
-    .filter((item): item is RssItem => item !== null)
     .sort((a, b) => b.pubDate - a.pubDate);
+
+  return { title: channelTitle, siteUrl, items };
 }
 
 /** Feed çek + parse et + kaydet. Başarısızsa lastError işaretle. */
@@ -272,18 +198,17 @@ export async function syncFeed(
     }
 
     const xml = await res.text();
-    const blocks = parseXmlDocument(xml);
-    if (blocks.length === 0) {
-      throw new Error("Geçersiz XML");
+    const parsed = parseRssFeedDirect(xml, feed.id, feed.url);
+    if (parsed.items.length === 0 && !parsed.title) {
+      throw new Error("Geçersiz XML veya boş feed");
     }
 
-    const items = parseRssItems(blocks, feed.id, feed.url);
-    await rssRepository.addItems(items);
+    await rssRepository.addItems(parsed.items);
 
     const updatedFeed: RssFeed = {
       ...feed,
-      title: feed.title || parseChannelTitle(blocks),
-      siteUrl: feed.siteUrl || parseSiteUrl(blocks, feed.url),
+      title: feed.title || parsed.title,
+      siteUrl: feed.siteUrl || parsed.siteUrl,
       lastFetchedAt: Date.now(),
       lastError: undefined,
     };
@@ -294,7 +219,7 @@ export async function syncFeed(
     );
 
     logger.info(
-      `[RssService] "${feed.title}" senkronize edildi (${items.length} item)`,
+      `[RssService] "${feed.title}" senkronize edildi (${parsed.items.length} item)`,
     );
     return { ok: true };
   } catch (err) {
@@ -332,6 +257,9 @@ export async function registerFeed(
   if (!/^https?:\/\//i.test(feedUrl)) {
     feedUrl = `https://${feedUrl}`;
   }
+  if (/^(https?:\/\/)?(www\.)?trthaber\.com\/?$/i.test(feedUrl)) {
+    feedUrl = "https://www.trthaber.com/manset_articles.rss";
+  }
 
   const feeds = await rssRepository.getFeeds();
   if (feeds.some((f) => f.url === feedUrl)) {
@@ -362,4 +290,14 @@ export async function registerFeed(
         ok: true,
         error: `Kaydedildi ama ilk çekme başarısız: ${result.error}`,
       };
+}
+
+
+export function getFaviconUrl(siteUrl: string): string {
+  try {
+    const origin = new URL(siteUrl).origin;
+    return "https://www.google.com/s2/favicons?domain=" + origin.replace("https://", "").replace("http://", "") + "&sz=32";
+  } catch {
+    return '';
+  }
 }

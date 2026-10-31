@@ -33,11 +33,10 @@ export function GameAssetsFilterBar({
   const categories: Array<{ id: AssetCategory; label: string }> = [
     { id: "all", label: t.game_assets_cat_all || "Tümü" },
     { id: "2d", label: t.game_assets_cat_2d || "2D Sprite & Art" },
-    { id: "3d", label: t.game_assets_cat_3d || "3D Modeller" },
+    { id: "3d", label: t.game_assets_cat_3d || "3D Modeller & Animasyon" },
     { id: "audio", label: t.game_assets_cat_audio || "Ses & Müzik" },
     { id: "ui", label: t.game_assets_cat_ui || "UI & İkonlar" },
     { id: "textures", label: t.game_assets_cat_textures || "Kaplama & Doku" },
-    { id: "loot", label: t.game_assets_cat_loot || "DLC & Paketler" },
   ];
 
   return (
@@ -45,11 +44,11 @@ export function GameAssetsFilterBar({
       <div className="game-assets-header-row">
         <div>
           <h2 className="game-assets-title">
-            {t.game_assets_title || "100% İndirimli Oyun Assetleri"}
+            {t.game_assets_title || "100% İndirimli Oyun Geliştirme Varlıkları"}
           </h2>
           <p className="game-assets-subtitle">
             {t.game_assets_subtitle ||
-              "Normalde ücretli olup sınırlı süre için %100 indirime giren veya ücretsiz dağıtılan 2D/3D modeller, ses paketleri ve geliştirici varlıkları"}
+              "Oyun projeleriniz için normalde ücretli olup %100 indirime giren 2D/3D modeller, sesler, animasyonlar ve UI paketleri"}
           </p>
         </div>
 
@@ -73,7 +72,7 @@ export function GameAssetsFilterBar({
               type="text"
               className="game-assets-search-input"
               placeholder={
-                t.game_assets_search_placeholder || "Asset veya etiket ara..."
+                t.game_assets_search_placeholder || "Geliştirici varlığı veya etiket ara..."
               }
               value={searchQuery}
               onInput={(e) =>
@@ -143,9 +142,9 @@ export function GameAssetsFilterBar({
           {(
             [
               { id: "all", label: t.platform_all || "Tümü" },
-              { id: "gamerpower", label: "GamerPower" },
               { id: "itch", label: "Itch.io" },
               { id: "fab", label: "Epic Fab" },
+              { id: "unity", label: "Unity" },
               { id: "steam", label: "Steam" },
             ] as const
           ).map((src) => (

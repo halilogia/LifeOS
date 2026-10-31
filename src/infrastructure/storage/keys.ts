@@ -46,7 +46,6 @@ export const SYNC_STOCK_CASH = "stockCash";
 
 /** Day scores (mood tracker): `Record<"YYYY-MM-DD", 1-10>`. */
 export const SYNC_DAY_SCORES = "dayScores";
-export const SYNC_MEDIA_ITEMS = "media_vault_items";
 
 /** All AI-config keys for batch reads. */
 export const SYNC_AI_KEYS = [
@@ -123,7 +122,6 @@ export const SYNC_ALL_KEYS = [
   SYNC_STOCK_CASH,
   SYNC_AI_USER_MEMORY,
   SYNC_DAY_SCORES,
-  SYNC_MEDIA_ITEMS,
 ];
 
 // ============================================================
@@ -138,14 +136,15 @@ export const LOCAL_FG_CLAIMED = "fg_claimed_games";
 export const LOCAL_CITY_PULSE_EVENTS = "city_pulse_events_cache";
 export const LOCAL_CITY_PULSE_TAXONOMIES = "city_pulse_taxonomies_cache";
 export const LOCAL_CITY_PULSE_FAVORITES = "city_pulse_favorites";
-export const LOCAL_ARCADE_GAMES = "lifeos_arcade_games_v1";
 export const LOCAL_POMO_STATE = "pomoState";
 export const LOCAL_STOPWATCH_STATE = "stopwatchState";
 export const LOCAL_KPSS_PAST_QUIZZES = "kpss_past_quizzes";
-export const LOCAL_GAME_ASSETS_CACHE = "game_assets_cache";
+export const LOCAL_GAME_ASSETS_CACHE = "game_dev_assets_cache_v2";
 export const LOCAL_GAME_ASSETS_CLAIMED = "game_assets_claimed";
 export const LOCAL_GOV_JOBS_CACHE = "gov_jobs_cache";
-export const LOCAL_NETWORK_DIAGNOSTICS_HISTORY = "network_diagnostics_history";
+/** Kariyer Kapısı'nda incelenen ilanlar; sabit, content script ile paylaşılmak üzere types/govJobs.ts'te tanımlıdır. */
+export const LOCAL_VISITED_GOV_JOBS = "visitedGovJobs";
+export const LOCAL_TRANSLATION_CACHE = "translation_cache";
 
 /** Template for prayer calendar keys: `prayer_calendar_{city}_{year}_{month}`. */
 export const PRAYER_CALENDAR_PREFIX = "prayer_calendar_";

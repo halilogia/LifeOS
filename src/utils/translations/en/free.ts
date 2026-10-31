@@ -38,7 +38,6 @@ export const free = {
   game_assets_cat_audio: "Audio & Music",
   game_assets_cat_ui: "UI & Icons",
   game_assets_cat_textures: "Textures & Materials",
-  game_assets_cat_loot: "DLC & Loot Packs",
   game_assets_search_placeholder: "Search assets or tags...",
   game_assets_get_btn: "Get Asset",
   game_assets_saved: "Saved",

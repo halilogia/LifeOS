@@ -38,7 +38,6 @@ export const free = {
   game_assets_cat_audio: "Ses & Müzik",
   game_assets_cat_ui: "UI & İkonlar",
   game_assets_cat_textures: "Kaplama & Doku",
-  game_assets_cat_loot: "DLC & Paketler",
   game_assets_search_placeholder: "Asset veya etiket ara...",
   game_assets_get_btn: "Varlığa Git",
   game_assets_saved: "Kaydedildi",

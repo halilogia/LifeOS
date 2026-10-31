@@ -1,6 +1,8 @@
 /**
  * Types for 100% Off Game Assets & Dev Deals module.
- * Feeds from Itch.io on-sale (100% discounted) and GamerPower Loot giveaways.
+ * Exclusively covers game development assets (2D, 3D, audio, UI, textures)
+ * that are normally paid but currently 100% discounted or free to claim.
+ * Consumer games and in-game loot belong to the Free Games module.
  */
 
 export type AssetCategory =
@@ -9,12 +11,10 @@ export type AssetCategory =
   | "3d"
   | "audio"
   | "ui"
-  | "textures"
-  | "loot";
+  | "textures";
 
 export type AssetSource =
   | "all"
-  | "gamerpower"
   | "itch"
   | "fab"
   | "unity"
@@ -29,16 +29,16 @@ export interface GameAssetItem {
   description: string;
   source: Exclude<AssetSource, "all">;
   category: AssetCategory;
-  worth: string; // original price, e.g. "$19.99", "N/A"
+  worth: string; // original price, e.g. "$19.99", "$49.99", "100% Off"
   discountPercent: number; // 100 for fully discounted deals
-  endDate?: string; // sale / giveaway end, e.g. "2026-11-02 23:59:00"
-  platforms?: string; // "Steam, PC", "Itch.io"
+  endDate?: string; // sale / giveaway end, e.g. "Wed, 04 Nov 2026 18:00:00 GMT"
+  platforms?: string; // "Itch.io, DRM-Free", "Unreal Engine, Fab", "Unity Asset Store"
   instructions?: string;
-  type?: string; // "DLC", "Loot", "Asset Pack"
+  type?: string; // "Asset Pack", "3D Models", "2D Sprites", "Audio Kit"
   license?: string;
   author?: string;
   publishedDate?: string;
-  price?: string; // "$0.00" or original price if discounted
+  price?: string; // "$0.00"
   isPermanent?: boolean;
 }
 
@@ -52,5 +52,5 @@ export interface AssetHubShortcut {
   url: string;
   description: string;
   badge?: string;
-  category: "3d" | "2d" | "audio" | "ui" | "textures" | "loot" | "all";
+  category: "3d" | "2d" | "audio" | "ui" | "textures" | "all";
 }

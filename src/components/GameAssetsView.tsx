@@ -1,6 +1,6 @@
 /**
  * GameAssetsView.tsx
- * Free Game Assets view: 2D/3D sprites, audio, UI packs, textures, and CC0 assets.
+ * 100% Off Game Assets view: 2D/3D models, audio, UI packs, textures, and developer deals.
  * Implements Layout Assembly Pattern with extracted subcomponents.
  */
 
@@ -61,14 +61,14 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
         {loading && (
           <div className="free-games-loading">
             <div className="spinner"></div>
-            <p>{t.game_assets_loading || "Ücretsiz assetler taranıyor..."}</p>
+            <p>{t.game_assets_loading || "100% indirimli varlıklar taranıyor..."}</p>
           </div>
         )}
 
         {/* Error State */}
         {error && (
           <div className="free-games-error">
-            <p>{t.game_assets_error || "Assetler yüklenirken bir sorun oluştu."}</p>
+            <p>{t.game_assets_error || "Varlıklar yüklenirken bir sorun oluştu."}</p>
             <button
               type="button"
               id="game-assets-retry-btn"
@@ -103,7 +103,7 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
                   <line x1="8" y1="12" x2="16" y2="12" />
                 </svg>
                 <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
-                  {t.game_assets_no_match || "Arama kriterlerine uygun asset bulunamadı."}
+                  {t.game_assets_no_match || "Arama kriterlerine uygun geliştirici varlığı bulunamadı."}
                 </p>
               </div>
             ) : (
@@ -125,15 +125,15 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
         )}
 
         {/* Footer Attribution */}
-        <footer className="gamerpower-attribution game-assets-attribution">
+        <footer className="game-assets-attribution-footer game-assets-attribution">
           <p>
-            100% off asset feeds & giveaways provided by{" "}
-            <a href="https://itch.io" target="_blank" rel="noopener noreferrer">
+            100% off game development asset feeds provided by{" "}
+            <a href="https://itch.io/game-assets/on-sale" target="_blank" rel="noopener noreferrer">
               Itch.io
             </a>{" "}
             &{" "}
-            <a href="https://www.gamerpower.com" target="_blank" rel="noopener noreferrer">
-              GamerPower
+            <a href="https://www.fab.com/limited-time-free" target="_blank" rel="noopener noreferrer">
+              Epic Fab
             </a>
             .
           </p>

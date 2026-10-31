@@ -1,6 +1,6 @@
 /**
  * useGameAssets.ts
- * Presentation hook for Free Game Assets module.
+ * Presentation hook for 100% Off Game Assets module.
  * Handles state, category/source filtering, text search, and claimed status.
  */
 
@@ -118,7 +118,6 @@ export function useGameAssets({ lang: _lang }: UseGameAssetsProps) {
       audio: 0,
       ui: 0,
       textures: 0,
-      loot: 0,
     };
     for (const item of allAssets) {
       if (counts[item.category] !== undefined) {

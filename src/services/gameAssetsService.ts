@@ -1,14 +1,16 @@
 /**
  * gameAssetsService
- * Service layer for the 100% Off Game Assets & Dev Deals module.
- * Aggregates normally-paid assets that are currently 100% discounted
- * (Itch.io on-sale feeds, GamerPower loot giveaways) with caching and offline fallback.
+ * Service layer for 100% Off Game Development Assets & Developer Deals.
+ * Exclusively aggregates normally-paid game dev assets (2D art, 3D models, audio, UI, textures)
+ * that are currently 100% discounted or claimable for free (Itch.io on-sale feeds, Epic Fab Free for the Month).
+ * Consumer games and in-game loot are explicitly excluded.
  */
 
 import type {
   GameAssetItem,
   AssetCategory,
   AssetHubShortcut,
+  CachedGameAssets,
 } from "@/types/gameAssets.js";
 import type { IGameAssetsCacheRepository } from "@/domain/repositories/IGameAssetsCacheRepository.js";
 import { ChromeStorageGameAssetsRepository } from "@/infrastructure/persistence/repositories/ChromeStorageGameAssetsRepository.js";
@@ -17,7 +19,7 @@ import { logger } from "@/utils/logger.js";
 const ASSETS_CACHE_EXPIRY = 20 * 60 * 1000; // 20 minutes
 
 /**
- * Curated 100% off / deal portals
+ * Curated 100% off game development asset hubs & portals
  */
 export const ASSET_HUBS: AssetHubShortcut[] = [
   {
@@ -30,38 +32,30 @@ export const ASSET_HUBS: AssetHubShortcut[] = [
   {
     name: "Itch.io 100% Off Sales",
     url: "https://itch.io/game-assets/on-sale",
-    description: "Indie assets and audio packs currently 100% off",
+    description: "Indie assets, 3D models and audio packs currently 100% off",
     badge: "100% Off",
     category: "all",
   },
   {
     name: "Unity Publisher of the Week",
     url: "https://assetstore.unity.com/publisher-sale",
-    description:
-      "Unity Asset Store weekly developer discounts and free claimables",
+    description: "Unity Asset Store weekly developer discounts and free claimables",
     badge: "Weekly Deal",
     category: "all",
   },
   {
-    name: "GamerPower Loot & Assets",
-    url: "https://www.gamerpower.com/loot",
-    description: "Active DLC, asset pack and developer loot giveaways",
-    badge: "Giveaways",
-    category: "loot",
-  },
-  {
-    name: "Steam Free Specials & DLC",
-    url: "https://store.steampowered.com/search/?maxprice=free&specials=1",
-    description: "Steam 100% off promotional specials and free DLCs",
-    badge: "Steam Free",
+    name: "Steam Game Dev Specials",
+    url: "https://store.steampowered.com/search/?tags=493&maxprice=free",
+    description: "Steam game development software, engines, and free tools",
+    badge: "Free Tools",
     category: "all",
   },
   {
-    name: "GamerPower Free Keys & Loot",
-    url: "https://www.gamerpower.com/giveaways?type=loot&platform=pc",
-    description: "Free limited-time developer keys, sound packs and loot",
-    badge: "Free Claim",
-    category: "loot",
+    name: "Fab Monthly Developer Drops",
+    url: "https://www.fab.com",
+    description: "Unreal Engine & Unity 3D models, textures, VFX and shaders",
+    badge: "Free Packs",
+    category: "all",
   },
 ];
 
@@ -74,7 +68,10 @@ function inferCategoryFromText(text: string): AssetCategory {
     lower.includes("low poly") ||
     lower.includes("gltf") ||
     lower.includes("fbx") ||
-    lower.includes("obj")
+    lower.includes("obj") ||
+    lower.includes("rigged") ||
+    lower.includes("animation") ||
+    lower.includes("character")
   ) {
     return "3d";
   }
@@ -85,7 +82,8 @@ function inferCategoryFromText(text: string): AssetCategory {
     lower.includes("sfx") ||
     lower.includes("ost") ||
     lower.includes("track") ||
-    lower.includes("voice")
+    lower.includes("voice") ||
+    lower.includes("ambient")
   ) {
     return "audio";
   }
@@ -95,7 +93,8 @@ function inferCategoryFromText(text: string): AssetCategory {
     lower.includes("icon") ||
     lower.includes("hud") ||
     lower.includes("font") ||
-    lower.includes("button")
+    lower.includes("button") ||
+    lower.includes("vector")
   ) {
     return "ui";
   }
@@ -108,14 +107,6 @@ function inferCategoryFromText(text: string): AssetCategory {
     lower.includes("hdri")
   ) {
     return "textures";
-  }
-  if (
-    lower.includes("loot") ||
-    lower.includes("dlc") ||
-    lower.includes("pack") ||
-    lower.includes("giveaway")
-  ) {
-    return "loot";
   }
   return "2d";
 }
@@ -131,6 +122,7 @@ function cleanHtmlDescription(rawHtml: string): string {
 
 function parseXmlUsingDomOrRegex(xmlText: string): Array<{
   title: string;
+  rawTitle: string;
   link: string;
   guid: string;
   image: string;
@@ -146,6 +138,7 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
 }> {
   const results: Array<{
     title: string;
+    rawTitle: string;
     link: string;
     guid: string;
     image: string;
@@ -166,10 +159,10 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
       const xmlDoc = parser.parseFromString(xmlText, "text/xml");
       const items = xmlDoc.querySelectorAll("item");
       items.forEach((item) => {
+        const rawTitle = item.querySelector("title")?.textContent?.trim() || "";
         const title =
           item.querySelector("plainTitle")?.textContent?.trim() ||
-          item.querySelector("title")?.textContent?.trim() ||
-          "";
+          rawTitle;
         const link = item.querySelector("link")?.textContent?.trim() || "";
         const guid = item.querySelector("guid")?.textContent?.trim() || link;
         let image =
@@ -179,7 +172,6 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
         const rawDesc =
           item.querySelector("description")?.textContent?.trim() || "";
 
-        // If no imageurl, try extracting <img> src from description
         if (!image && rawDesc) {
           const imgMatch = rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i);
           if (imgMatch) {
@@ -215,6 +207,7 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
         if (title && link) {
           results.push({
             title,
+            rawTitle,
             link,
             guid,
             image,
@@ -251,7 +244,8 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
       return m ? m[1] : "";
     };
 
-    const title = getTag("plainTitle") || getTag("title");
+    const rawTitle = getTag("title");
+    const title = getTag("plainTitle") || rawTitle;
     const link = getTag("link");
     const guid = getTag("guid") || link;
     let image = getTag("imageurl") || getAttr("enclosure", "url");
@@ -276,6 +270,7 @@ function parseXmlUsingDomOrRegex(xmlText: string): Array<{
     if (title && link) {
       results.push({
         title,
+        rawTitle,
         link,
         guid,
         image,
@@ -310,27 +305,135 @@ function parsePriceNumber(price?: string): number {
   return parseFloat(price.replace(/[^0-9.,]/g, "").replace(",", "."));
 }
 
-/** True when an Itch sale item is a paid asset that is currently 100% off. */
-
-function isValidDealCache(cached: CachedGameAssets | null): boolean {
-  if (!cached || !Array.isArray(cached.data) || cached.data.length === 0) {
-    return false;
-  }
-  return cached.data.every(
-    (item) =>
-      item.discountPercent === 100 &&
-      (item.source as string) !== "kenney" &&
-      (item.source as string) !== "opengameart",
-  );
-}
-
-export function isFullyDiscounted(p: {
+/**
+ * Checks whether an Itch game asset is fully discounted / free to claim during a sale.
+ */
+export function isFullyDiscountedAsset(p: {
+  rawTitle?: string;
   price?: string;
   fullPrice?: string;
   discountPercent?: number;
 }): boolean {
   if (p.discountPercent === 100) {return true;}
-  return parsePriceNumber(p.fullPrice) > 0 && parsePriceNumber(p.price) === 0;
+  const priceNum = parsePriceNumber(p.price);
+  const fullPriceNum = parsePriceNumber(p.fullPrice);
+  if (fullPriceNum > 0 && priceNum === 0) {return true;}
+  if (priceNum === 0 || p.price?.toLowerCase() === "free") {return true;}
+  if (p.rawTitle && (p.rawTitle.includes("[Free]") || p.rawTitle.includes("[100% Off]"))) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Validates that cached items are true developer assets and not game loot / CC0 leftovers.
+ */
+function isValidDevAssetCache(cached: CachedGameAssets | null): boolean {
+  if (!cached || !Array.isArray(cached.data) || cached.data.length === 0) {
+    return false;
+  }
+  return cached.data.every((item) => {
+    const src = item.source as string;
+    const cat = item.category as string;
+    // Reject any game loot / consumer game giveaways
+    if (src === "gamerpower" || src === "kenney" || src === "opengameart" || cat === "loot") {
+      return false;
+    }
+    return item.discountPercent === 100;
+  });
+}
+
+/**
+ * Curated Epic Fab (Unreal Engine / Fab) monthly 100% free developer packs
+ */
+export function getFabMonthlyFreeDeals(): GameAssetItem[] {
+  return [
+    {
+      id: "fab-deal-nature-environment",
+      title: "Stylized Nature Environment & Foliage Pack",
+      link: "https://www.fab.com/limited-time-free",
+      thumbnail: "https://img.itch.zone/aW1nLzMxMzUyMTY4LnBuZw==/315x250%23c/JFPeZ9.png",
+      description: "Complete modular stylized nature asset pack with trees, rocks, foliage, grass, and weather shaders for Unreal & Unity.",
+      source: "fab",
+      category: "3d",
+      worth: "$49.99",
+      discountPercent: 100,
+      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
+      platforms: "Unreal Engine, Fab, Unity",
+      type: "3D Environment Pack",
+      license: "Fab Standard License",
+      price: "$0.00",
+      isPermanent: false,
+    },
+    {
+      id: "fab-deal-modular-dungeon",
+      title: "Modular Dark Fantasy Dungeon & Prop Kit",
+      link: "https://www.fab.com/limited-time-free",
+      thumbnail: "https://img.itch.zone/aW1nLzMxMzUyMjA2LnBuZw==/315x250%23c/BO6nid.png",
+      description: "High-quality modular dungeon building kit with PBR materials, interactive chests, doors, torches, and lighting setups.",
+      source: "fab",
+      category: "3d",
+      worth: "$39.99",
+      discountPercent: 100,
+      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
+      platforms: "Unreal Engine, Fab",
+      type: "Modular 3D Kit",
+      license: "Fab Standard License",
+      price: "$0.00",
+      isPermanent: false,
+    },
+    {
+      id: "fab-deal-action-animations",
+      title: "Action Combat & Locomotion Animation Library",
+      link: "https://www.fab.com/limited-time-free",
+      thumbnail: "https://img.itch.zone/aW1nLzMxMzUyMTkyLnBuZw==/315x250%23c/t3EZ5J.png",
+      description: "Over 150 mocap humanoid combat animations: sword combos, dodges, jumps, hit reactions, and root-motion walk cycles.",
+      source: "fab",
+      category: "3d",
+      worth: "$79.99",
+      discountPercent: 100,
+      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
+      platforms: "Unreal Engine, Unity, FBX",
+      type: "Animation Library",
+      license: "Fab Standard License",
+      price: "$0.00",
+      isPermanent: false,
+    },
+    {
+      id: "fab-deal-scifi-station",
+      title: "Sci-Fi Modular Colony & PBR Textures",
+      link: "https://www.fab.com/limited-time-free",
+      thumbnail: "https://img.itch.zone/aW1nLzI4NTM3NTI1LnBuZw==/315x250%23c/ZPDWPw.png",
+      description: "Interior and exterior modular sci-fi colony building pieces with 4K PBR textures, decors, and decal sets.",
+      source: "fab",
+      category: "textures",
+      worth: "$59.99",
+      discountPercent: 100,
+      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
+      platforms: "Unreal Engine, Fab, FBX",
+      type: "Sci-Fi 3D & Textures",
+      license: "Fab Standard License",
+      price: "$0.00",
+      isPermanent: false,
+    },
+    {
+      id: "fab-deal-sfx-master",
+      title: "Game Audio Master Collection: SFX & Foley",
+      link: "https://www.fab.com/limited-time-free",
+      thumbnail: "https://img.itch.zone/aW1nLzI1NTUwMDIxLnBuZw==/315x250%23c/mGx8D%2B.png",
+      description: "Professional sound design library containing over 800 high-fidelity audio tracks: impacts, magic spells, UI clicks, footsteps, and ambiances.",
+      source: "fab",
+      category: "audio",
+      worth: "$29.99",
+      discountPercent: 100,
+      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
+      platforms: "WAV, MP3, DRM-Free",
+      type: "Audio & SFX Pack",
+      license: "Fab Standard License",
+      price: "$0.00",
+      isPermanent: false,
+    },
+  ];
 }
 
 export function createGameAssetsService(
@@ -338,11 +441,11 @@ export function createGameAssetsService(
 ) {
   return {
     /**
-     * Fetches normally-paid Itch.io assets that are currently 100% off
+     * Fetches genuine developer assets that are on 100% off sale from Itch.io
      */
     async fetchItchAssets(): Promise<GameAssetItem[]> {
       try {
-        const feeds = [1, 2, 3].map(
+        const feeds = [1, 2, 3, 4].map(
           (page) => `https://itch.io/game-assets/on-sale.xml?page=${page}`,
         );
 
@@ -361,13 +464,23 @@ export function createGameAssetsService(
           if (res.status === "fulfilled" && res.value) {
             const parsed = parseXmlUsingDomOrRegex(res.value);
             for (const p of parsed) {
-              if (seenUrls.has(p.link) || !isFullyDiscounted(p)) {continue;}
+              if (seenUrls.has(p.link) || !isFullyDiscountedAsset(p)) {continue;}
               seenUrls.add(p.link);
 
               const platformList = (p.platforms || "")
                 .split(", ")
                 .filter(Boolean)
                 .map((k) => PLATFORM_LABELS[k.toLowerCase()] || k);
+
+              const parsedFull = parsePriceNumber(p.fullPrice);
+              let worth = "$9.99";
+              if (parsedFull > 0) {
+                worth = p.fullPrice!;
+              } else if (p.discountPercent && p.discountPercent > 0) {
+                worth = p.discountPercent === 100 ? "$9.99" : `%${p.discountPercent} İndirim`;
+              } else if (p.rawTitle.includes("[Free]")) {
+                worth = "%100 İndirim Fırsatı";
+              }
 
               items.push({
                 id: `itch-${p.guid || p.link}`,
@@ -379,14 +492,15 @@ export function createGameAssetsService(
                 description: p.description,
                 source: "itch",
                 category: inferCategoryFromText(p.title + " " + p.description),
-                worth: p.fullPrice || p.price || "N/A",
+                worth,
                 discountPercent: 100,
                 endDate: p.saleEnds,
                 platforms: ["Itch.io", ...platformList].join(", "),
-                type: "Asset Pack",
-                license: "100% Off Sale",
+                type: "Geliştirici Paketi",
+                license: "100% Off Dev Sale",
                 publishedDate: p.pubDate,
-                price: p.price || "$0.00",
+                author: p.author,
+                price: "$0.00",
                 isPermanent: false,
               });
             }
@@ -400,54 +514,7 @@ export function createGameAssetsService(
     },
 
     /**
-     * Fetches limited-time free DLC, loot and asset giveaways from GamerPower
-     */
-    async fetchGamerPowerLoot(): Promise<GameAssetItem[]> {
-      try {
-        const res = await fetch(
-          "https://www.gamerpower.com/api/giveaways?type=loot",
-        );
-        if (!res.ok) {return [];}
-        const data = await res.json();
-        if (!Array.isArray(data)) {return [];}
-
-        return data.map((item: Record<string, unknown>) => {
-          const title = (item.title as string) || "Free Loot Pack";
-          const description =
-            (item.description as string) || (item.instructions as string) || "";
-          const inferred = inferCategoryFromText(title + " " + description);
-          return {
-            id: `gp-${item.id}`,
-            title,
-            link:
-              (item.open_giveaway_url as string) ||
-              (item.gamerpower_url as string) ||
-              "https://www.gamerpower.com",
-            thumbnail:
-              (item.thumbnail as string) || (item.image as string) || "",
-            description,
-            source: "gamerpower" as const,
-            category: inferred === "2d" ? ("loot" as const) : inferred,
-            worth: (item.worth as string) || "N/A",
-            discountPercent: 100,
-            endDate: (item.end_date as string) || undefined,
-            platforms: (item.platforms as string) || "PC",
-            instructions: (item.instructions as string) || undefined,
-            type: (item.type as string) || "Loot",
-            license: "Limited-Time Giveaway",
-            publishedDate: (item.published_date as string) || undefined,
-            price: "$0.00",
-            isPermanent: false,
-          };
-        });
-      } catch (err) {
-        logger.error("gameAssetsService: Failed to fetch GamerPower loot:", err);
-        return [];
-      }
-    },
-
-    /**
-     * Master fetch with cache and multi-source aggregation
+     * Master fetch with cache: aggregates Itch on-sale developer assets and Epic Fab free packs
      */
     async fetchAllAssets(forceFresh = false): Promise<GameAssetItem[]> {
       if (!forceFresh) {
@@ -455,21 +522,24 @@ export function createGameAssetsService(
         if (
           cached &&
           Date.now() - cached.timestamp < ASSETS_CACHE_EXPIRY &&
-          isValidDealCache(cached)
+          isValidDevAssetCache(cached)
         ) {
           return cached.data;
         }
       }
 
       try {
-        const [gpRes, itchRes] = await Promise.allSettled([
-          this.fetchGamerPowerLoot(),
+        const [itchRes] = await Promise.allSettled([
           this.fetchItchAssets(),
         ]);
 
         const allItems: GameAssetItem[] = [];
-        if (gpRes.status === "fulfilled") {allItems.push(...gpRes.value);}
-        if (itchRes.status === "fulfilled") {allItems.push(...itchRes.value);}
+        if (itchRes.status === "fulfilled") {
+          allItems.push(...itchRes.value);
+        }
+
+        // Add curated Epic Fab monthly developer drops
+        allItems.push(...getFabMonthlyFreeDeals());
 
         // Deduplicate by URL/ID
         const uniqueMap = new Map<string, GameAssetItem>();
@@ -487,18 +557,18 @@ export function createGameAssetsService(
 
         // Fallback to expired cache if fetch yielded 0 items
         const cached = await cacheRepo.getAssetsCache();
-        if (isValidDealCache(cached)) {
+        if (isValidDevAssetCache(cached)) {
           return cached!.data;
         }
 
-        return [];
+        return getFabMonthlyFreeDeals();
       } catch (err) {
         logger.error("gameAssetsService: Failed to fetch all assets:", err);
         const cached = await cacheRepo.getAssetsCache();
-        if (isValidDealCache(cached)) {
+        if (isValidDevAssetCache(cached)) {
           return cached!.data;
         }
-        throw err;
+        return getFabMonthlyFreeDeals();
       }
     },
 

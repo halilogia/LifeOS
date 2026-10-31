@@ -19,11 +19,10 @@ interface GameAssetCardProps {
 
 const SOURCE_NAMES: Record<GameAssetItem["source"], string> = {
   itch: "Itch.io",
-  gamerpower: "GamerPower",
   fab: "Epic Fab",
   unity: "Unity",
   steam: "Steam",
-  other: "Deal",
+  other: "Fırsat",
 };
 
 export function GameAssetCard({
@@ -35,7 +34,7 @@ export function GameAssetCard({
   freeLabel,
   badge100Label,
 }: GameAssetCardProps) {
-  const sourceName = SOURCE_NAMES[asset.source];
+  const sourceName = SOURCE_NAMES[asset.source] || "Geliştirici Fırsatı";
   const categoryBadge = asset.category.toUpperCase();
   const hasWorth = !!asset.worth && asset.worth.toUpperCase() !== "N/A";
   const hasEnd = !!asset.endDate && asset.endDate.toUpperCase() !== "N/A";
@@ -92,7 +91,7 @@ export function GameAssetCard({
         <div className="game-platforms-container">
           <span
             className={`game-platform-badge asset-source-${asset.source}`}
-            title={`Source: ${sourceName}`}
+            title={`Kaynak: ${sourceName}`}
           >
             {sourceName}
           </span>
