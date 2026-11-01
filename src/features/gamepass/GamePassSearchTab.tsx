@@ -10,16 +10,24 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
   const [results, setResults] = useState<GamePassGame[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const request = useRef(0);
-  useEffect(() => () => { request.current++; }, []);
+  const activeLookup = useRef<AbortController>();
+  const [progress, setProgress] = useState({ loaded: 0, total: 0 });
+  useEffect(() => () => { request.current++; activeLookup.current?.abort(); }, []);
 
-  const reset = () => { request.current++; setResults([]); setStatus("idle"); };
+  const reset = () => { request.current++; activeLookup.current?.abort(); setResults([]); setStatus("idle"); };
   const search = async () => {
     if (!query.trim()) {return;}
     const current = ++request.current;
+    activeLookup.current?.abort();
+    const controller = new AbortController();
+    activeLookup.current = controller;
+    setProgress({ loaded: 0, total: 0 });
     setStatus("loading");
     setResults([]);
     try {
-      const games = await fetchGamePassCatalog(platform);
+      const games = await fetchGamePassCatalog(platform, (loaded, total) => {
+        if (current === request.current) { setProgress({ loaded, total }); }
+      }, controller.signal);
       if (current !== request.current) {return;}
       setResults(searchGamePassCatalog(games, query));
       setStatus("success");
@@ -47,12 +55,17 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
         </div>
       </form>
       <div aria-live="polite" aria-busy={status === "loading"}>
-        {status === "loading" && <div className="free-games-loading"><div className="spinner" /><p>{t.gp_loading}</p></div>}
+        {status === "loading" && <div className="free-games-loading"><div className="spinner" /><p>{t.gp_loading}{progress.total > 0 && ` (${progress.loaded}/${progress.total})`}</p></div>}
         {status === "error" && <div className="free-games-error"><p>{t.gp_error}</p><button onClick={() => void search()}>{t.retry}</button></div>}
         {status === "success" && (results.length ? <>
           <p className="gamepass-status">{t.gp_found} ({results.length})</p>
           <div className="was-it-free-results">{results.map((game) => (
-            <article key={game.id} className="history-card">
+            <article key={game.id} className="history-card gamepass-card">
+              <div className="gamepass-cover">
+                <span aria-hidden="true">🎮</span>
+                {game.imageUrl && <img src={game.imageUrl} alt={game.title} loading="lazy" decoding="async"
+                  onError={(event) => { event.currentTarget.hidden = true; }} />}
+              </div>
               <span className="history-success-label">{platform === "pc" ? "PC Game Pass" : "Xbox Game Pass Ultimate"}</span>
               <h3 className="history-title">{game.title}</h3>
               <a className="history-link-btn" href={`https://www.xbox.com/tr-TR/games/store/-/${game.id}`} target="_blank" rel="noopener noreferrer">{t.gp_store}</a>

@@ -11,6 +11,10 @@
 .gamepass-panel > .history-link-btn { justify-self: start; }
 .gamepass-status { color: var(--success, #10b981); padding-bottom: 1rem; }
 .gamepass-search button:disabled { opacity: 0.6; cursor: default; }
+.gamepass-cover { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 12px; background: var(--card-bg-subtle, rgba(255,255,255,.05)); display: grid; place-items: center; font-size: 3rem; }
+.gamepass-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gamepass-cover img[hidden] { display: none; }
+.gamepass-card .history-link-btn { margin-top: auto; justify-content: center; }
 
 .was-it-free-search-box {
   width: 100%;
