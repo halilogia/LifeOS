@@ -1,5 +1,17 @@
 /* ── Was It Free? Game History Search Panel Styles ──────────────── */
 
+.gamepass-panel { display: grid; gap: 1rem; }
+.gamepass-panel h2, .gamepass-panel h3, .gamepass-panel p { margin: 0; }
+.gamepass-description { color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6; }
+.gamepass-search { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
+.gamepass-search .search-input-group { flex: 1 1 280px; max-width: none; margin: 0; min-width: 0; }
+.gamepass-search input { min-width: 0; }
+.gamepass-platform { display: grid; gap: 0.5rem; color: var(--text-secondary); font-size: 0.85rem; }
+.gamepass-platform select { padding: 0.85rem; background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--card-border); border-radius: 10px; }
+.gamepass-panel > .history-link-btn { justify-self: start; }
+.gamepass-status { color: var(--success, #10b981); padding-bottom: 1rem; }
+.gamepass-search button:disabled { opacity: 0.6; cursor: default; }
+
 .was-it-free-search-box {
   width: 100%;
   margin-bottom: var(--space-9);

@@ -12,6 +12,7 @@
 /* Sub-Tabs Navigation */
 .free-games-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   padding: var(--space-1);
   background: var(--card-bg-subtle, rgba(255, 255, 255, 0.02));

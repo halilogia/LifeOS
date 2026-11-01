@@ -12,6 +12,7 @@ import { useFreeGames } from "@/presentation/hooks/useFreeGames.js";
 // Extracted Sub-components
 import { FreeGamesFilterBar } from "@/components/freegames/FreeGamesFilterBar.js";
 import { WasItFreeSearchTab } from "@/components/freegames/WasItFreeSearchTab.js";
+import { GamePassSearchTab } from "@/features/gamepass/index.js";
 
 interface FreeGamesViewProps {
   lang: Language;
@@ -60,6 +61,12 @@ export function FreeGamesView({ lang }: FreeGamesViewProps) {
             onClick={() => setTab("wasitfree")}
           >
             {t.fg_tab_wasitfree}
+          </button>
+          <button
+            className={`fg-tab-btn ${tab === "gamepass" ? "active" : ""}`}
+            onClick={() => setTab("gamepass")}
+          >
+            {t.fg_tab_gamepass}
           </button>
         </div>
 
@@ -175,7 +182,9 @@ export function FreeGamesView({ lang }: FreeGamesViewProps) {
           />
         )}
 
-        <footer className="gamerpower-attribution">
+        {tab === "gamepass" && <GamePassSearchTab lang={lang} />}
+
+        {tab !== "gamepass" && <footer className="gamerpower-attribution">
           <p>
             Live data provided by{" "}
             <a
@@ -195,7 +204,7 @@ export function FreeGamesView({ lang }: FreeGamesViewProps) {
             </a>
             .
           </p>
-        </footer>
+        </footer>}
       </div>
     </div>
   );

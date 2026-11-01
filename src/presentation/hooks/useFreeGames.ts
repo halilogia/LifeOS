@@ -19,7 +19,7 @@ interface UseFreeGamesOptions {
  */
 export function useFreeGames({ lang }: UseFreeGamesOptions) {
   // UI state
-  const [tab, setTab] = useState<"giveaways" | "wasitfree">("giveaways");
+  const [tab, setTab] = useState<"giveaways" | "wasitfree" | "gamepass">("giveaways");
   const [allGiveaways, setAllGiveaways] = useState<Giveaway[]>([]);
   const [exclusions, setExclusions] = useState<ExclusionSettings>({
     ...defaultExclusions,

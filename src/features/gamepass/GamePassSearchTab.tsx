@@ -1,0 +1,67 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { Language } from "@/types/types.js";
+import { translations } from "@/utils/i18n.js";
+import { fetchGamePassCatalog, searchGamePassCatalog, type GamePassGame, type GamePassPlatform } from "./catalog.js";
+
+export function GamePassSearchTab({ lang }: { lang: Language }) {
+  const t = translations[lang];
+  const [query, setQuery] = useState("");
+  const [platform, setPlatform] = useState<GamePassPlatform>("pc");
+  const [results, setResults] = useState<GamePassGame[]>([]);
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const request = useRef(0);
+  useEffect(() => () => { request.current++; }, []);
+
+  const reset = () => { request.current++; setResults([]); setStatus("idle"); };
+  const search = async () => {
+    if (!query.trim()) {return;}
+    const current = ++request.current;
+    setStatus("loading");
+    setResults([]);
+    try {
+      const games = await fetchGamePassCatalog(platform);
+      if (current !== request.current) {return;}
+      setResults(searchGamePassCatalog(games, query));
+      setStatus("success");
+    } catch {
+      if (current === request.current) {setStatus("error");}
+    }
+  };
+
+  return (
+    <section className="gamepass-panel" aria-label={t.fg_tab_gamepass}>
+      <h2>{t.fg_tab_gamepass}</h2>
+      <p className="gamepass-description">{t.gp_description}</p>
+      <form className="gamepass-search" onSubmit={(event) => { event.preventDefault(); void search(); }}>
+        <label className="gamepass-platform">
+          {t.gp_platform}
+          <select value={platform} onChange={(event) => { reset(); setPlatform(event.currentTarget.value as GamePassPlatform); }}>
+            <option value="pc">PC Game Pass</option>
+            <option value="console">Xbox Game Pass Ultimate</option>
+          </select>
+        </label>
+        <div className="search-input-group">
+          <input type="search" value={query} aria-label={t.search_game_placeholder}
+            placeholder={t.search_game_placeholder} onInput={(event) => { reset(); setQuery(event.currentTarget.value); }} />
+          <button className="was-it-free-search-btn" type="submit" disabled={!query.trim() || status === "loading"}>{t.search_btn}</button>
+        </div>
+      </form>
+      <div aria-live="polite" aria-busy={status === "loading"}>
+        {status === "loading" && <div className="free-games-loading"><div className="spinner" /><p>{t.gp_loading}</p></div>}
+        {status === "error" && <div className="free-games-error"><p>{t.gp_error}</p><button onClick={() => void search()}>{t.retry}</button></div>}
+        {status === "success" && (results.length ? <>
+          <p className="gamepass-status">{t.gp_found} ({results.length})</p>
+          <div className="was-it-free-results">{results.map((game) => (
+            <article key={game.id} className="history-card">
+              <span className="history-success-label">{platform === "pc" ? "PC Game Pass" : "Xbox Game Pass Ultimate"}</span>
+              <h3 className="history-title">{game.title}</h3>
+              <a className="history-link-btn" href={`https://www.xbox.com/tr-TR/games/store/-/${game.id}`} target="_blank" rel="noopener noreferrer">{t.gp_store}</a>
+            </article>
+          ))}</div>
+        </> : <div className="free-games-empty"><p>{t.gp_empty}</p></div>)}
+      </div>
+      <p className="gamepass-description">{t.gp_note}</p>
+      <a className="history-link-btn" href="https://www.xbox.com/tr-TR/xbox-game-pass/games" target="_blank" rel="noopener noreferrer">{t.gp_catalog}</a>
+    </section>
+  );
+}
