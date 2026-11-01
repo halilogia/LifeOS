@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Product loading is tested independently from the plan index's network requests.
+vi.mock("../src/features/gamepass/plans.js", () => ({
+  fetchGamePassIndex: async () => {
+    const response = await fetch("https://catalog.gamepass.com/sigls/v3?market=TR", { signal: AbortSignal.timeout(20000) });
+    if (!response.ok) { throw new Error(`Game Pass HTTP ${response.status}`); }
+    const data = await response.json();
+    return { ids: Array.isArray(data) ? data.flatMap((entry) => typeof entry?.id === "string" ? [entry.id] : []) : [], plans: [], checkedAt: Date.now() };
+  },
+}));
+
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.resetModules(); vi.useRealTimers(); });
 
 describe("Game Pass catalog", () => {

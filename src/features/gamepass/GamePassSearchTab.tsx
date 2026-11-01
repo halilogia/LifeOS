@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Language } from "@/types/types.js";
 import { translations } from "@/utils/i18n.js";
 import { fetchGamePassCatalog, searchGamePassCatalog, type GamePassGame, type GamePassPlatform } from "./catalog.js";
+import { fetchGamePassIndex, type GamePassIndex } from "./plans.js";
 
 export function GamePassSearchTab({ lang }: { lang: Language }) {
   const t = translations[lang];
@@ -12,6 +13,18 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
   const request = useRef(0);
   const activeLookup = useRef<AbortController>();
   const [progress, setProgress] = useState({ loaded: 0, total: 0 });
+  const [index, setIndex] = useState<GamePassIndex>();
+  const [indexError, setIndexError] = useState(false);
+  const [indexAttempt, setIndexAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setIndex(undefined);
+    setIndexError(false);
+    void fetchGamePassIndex(platform).then((value) => {
+      if (active) { setIndex(value); }
+    }).catch(() => { if (active) { setIndexError(true); } });
+    return () => { active = false; };
+  }, [platform, indexAttempt]);
   useEffect(() => () => { request.current++; activeLookup.current?.abort(); }, []);
 
   const reset = () => { request.current++; activeLookup.current?.abort(); setResults([]); setStatus("idle"); };
@@ -25,10 +38,12 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
     setStatus("loading");
     setResults([]);
     try {
-      const games = await fetchGamePassCatalog(platform, (loaded, total) => {
+      const [games, membership] = await Promise.all([fetchGamePassCatalog(platform, (loaded, total) => {
         if (current === request.current) { setProgress({ loaded, total }); }
-      }, controller.signal);
+      }, controller.signal), fetchGamePassIndex(platform)]);
       if (current !== request.current) {return;}
+      setIndex(membership);
+      setIndexError(false);
       setResults(searchGamePassCatalog(games, query));
       setStatus("success");
     } catch {
@@ -44,8 +59,8 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
         <label className="gamepass-platform">
           {t.gp_platform}
           <select value={platform} onChange={(event) => { reset(); setPlatform(event.currentTarget.value as GamePassPlatform); }}>
-            <option value="pc">PC Game Pass</option>
-            <option value="console">Xbox Game Pass Ultimate</option>
+            <option value="pc">PC</option>
+            <option value="console">Xbox</option>
           </select>
         </label>
         <div className="search-input-group">
@@ -54,6 +69,13 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
           <button className="was-it-free-search-btn" type="submit" disabled={!query.trim() || status === "loading"}>{t.search_btn}</button>
         </div>
       </form>
+      <div className="gamepass-summary" aria-live="polite">
+        {index ? <>
+          <p><strong>{t.gp_total}: {index.ids.length}</strong> · {platform === "pc" ? "PC" : "Xbox"} · TR</p>
+          <div className="gamepass-plan-badges">{index.plans.map((plan) => <span key={plan.name}>{plan.name}: {plan.ids.length}</span>)}</div>
+          <p className="gamepass-description">{t.gp_count_note} · {new Date(index.checkedAt).toLocaleString(lang === "tr" ? "tr-TR" : "en-US")}</p>
+        </> : indexError ? <><p>{t.gp_counts_error}</p><button className="history-link-btn" onClick={() => setIndexAttempt((value) => value + 1)}>{t.retry}</button></> : <p>{t.gp_counts_loading}</p>}
+      </div>
       <div aria-live="polite" aria-busy={status === "loading"}>
         {status === "loading" && <div className="free-games-loading"><div className="spinner" /><p>{t.gp_loading}{progress.total > 0 && ` (${progress.loaded}/${progress.total})`}</p></div>}
         {status === "error" && <div className="free-games-error"><p>{t.gp_error}</p><button onClick={() => void search()}>{t.retry}</button></div>}
@@ -66,7 +88,9 @@ export function GamePassSearchTab({ lang }: { lang: Language }) {
                 {game.imageUrl && <img src={game.imageUrl} alt={game.title} loading="lazy" decoding="async"
                   onError={(event) => { event.currentTarget.hidden = true; }} />}
               </div>
-              <span className="history-success-label">{platform === "pc" ? "PC Game Pass" : "Xbox Game Pass Ultimate"}</span>
+              <div className="gamepass-plan-badges" aria-label={t.gp_plans}>
+                {index?.plans.filter((plan) => plan.ids.includes(game.id)).map((plan) => <span key={plan.name}>{plan.name}</span>)}
+              </div>
               <h3 className="history-title">{game.title}</h3>
               <a className="history-link-btn" href={`https://www.xbox.com/tr-TR/games/store/-/${game.id}`} target="_blank" rel="noopener noreferrer">{t.gp_store}</a>
             </article>

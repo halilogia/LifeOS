@@ -1,3 +1,5 @@
+import { fetchGamePassIndex } from "./plans.js";
+
 export type GamePassPlatform = "pc" | "console";
 export interface GamePassGame {
   id: string;
@@ -5,13 +7,9 @@ export interface GamePassGame {
   imageUrl?: string;
 }
 
-const CATALOGS: Record<GamePassPlatform, string> = {
-  pc: "https://catalog.gamepass.com/sigls/v2?id=fdd9e2a7-0fee-49f6-ad69-4354098401ff&language=tr-tr&market=TR",
-  console: "https://catalog.gamepass.com/sigls/v3?id=97c6c862-d28a-4907-a3d5-c401f2296a53&language=tr-tr&market=TR&platformContext=ConsoleGen8%3BConsoleGen9&subscriptionContext=cfq7ttc0khs0",
-};
 const cache = new Map<GamePassPlatform, { time: number; games: GamePassGame[] }>();
 const CACHE_TTL = 15 * 60 * 1000;
-const storageKey = (platform: GamePassPlatform) => `lifeos:gamepass:TR:v2:${platform}`;
+const storageKey = (platform: GamePassPlatform) => `lifeos:gamepass:TR:v3:${platform}`;
 
 function readCache(platform: GamePassPlatform) {
   if (cache.has(platform)) { return cache.get(platform); }
@@ -44,11 +42,8 @@ export async function fetchGamePassCatalog(
   // One deadline for the entire lookup, rather than a timeout per batch.
   const controller = new AbortController();
   const lookupSignal = AbortSignal.any([AbortSignal.timeout(20000), controller.signal, ...(signal ? [signal] : [])]);
-  const catalog = await getJson(CATALOGS[platform], lookupSignal);
-  if (!Array.isArray(catalog)) {throw new Error("Invalid Game Pass catalog");}
-  const ids = [...new Set(catalog.flatMap((entry) =>
-    typeof entry?.id === "string" && /^[A-Z0-9]{12}$/i.test(entry.id) ? [entry.id] : [],
-  ))];
+  const { ids } = await fetchGamePassIndex(platform);
+  lookupSignal.throwIfAborted();
   if (!ids.length) {throw new Error("Empty Game Pass catalog");}
 
   const games: GamePassGame[] = [];

@@ -1,5 +1,10 @@
 export const free = {
   fg_tab_gamepass: "Is it on Game Pass?",
+  gp_total: "Total in the Game Pass catalog",
+  gp_plans: "Included subscriptions",
+  gp_count_note: "Products are counted once across plans; different editions may be separate entries. Do not add plan counts together. Last checked",
+  gp_counts_error: "Could not verify subscriptions and total game count.",
+  gp_counts_loading: "Checking subscriptions and total game count…",
   gp_description: "Enter a game title to search the Türkiye Game Pass catalog.",
   gp_platform: "Platform",
   gp_loading: "Checking the Game Pass catalog…",
@@ -37,10 +42,10 @@ export const free = {
   fg_mark_claimed: "Mark as claimed",
 
   // Game Assets Module
-  game_assets_title: "100% Off Game Assets & Dev Deals",
-  game_assets_subtitle: "Paid 2D/3D models, audio, UI packs, and developer assets currently 100% discounted for a limited time",
-  game_assets_hubs_title: "⚡ 100% Off Portals & Deal Hubs",
-  game_assets_badge_100: "100% OFF",
+  game_assets_title: "Game Dev Asset Deals",
+  game_assets_subtitle: "Paid 2D/3D models, audio, UI packs, and textures currently on sale — shown with their real discount, current price, and original price",
+  game_assets_hubs_title: "⚡ Developer Deal Portals & Hubs",
+  game_assets_badge_100: "% OFF",
   game_assets_claim_btn: "Get Deal",
   game_assets_cat_all: "All Assets",
   game_assets_cat_2d: "2D Sprites & Art",
@@ -51,7 +56,7 @@ export const free = {
   game_assets_search_placeholder: "Search assets or tags...",
   game_assets_get_btn: "Get Asset",
   game_assets_saved: "Saved",
-  game_assets_loading: "Scanning free game assets...",
+  game_assets_loading: "Scanning discounted developer assets...",
   game_assets_error: "Failed to load game assets. Check your connection.",
   game_assets_no_match: "No assets matching your search criteria.",
 };
