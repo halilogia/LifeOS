@@ -10,6 +10,23 @@ import {
   getAIConfigFromStorage,
   executeAIAction,
 } from "@/services/aichat/index.js";
+import { translateText } from "@/services/translation/translationService.js";
+import {
+  SHORT_VIDEO_STATS_KEY,
+  type DailyShortVideoStats,
+  type ShortVideoPlatform,
+} from "@/content/detox/shortVideoDetector.js";
+
+let shortVideoWriteQueue: Promise<void> = Promise.resolve();
+
+function isValidShortVideoPlatform(p: unknown): p is ShortVideoPlatform {
+  return (
+    p === "youtube" ||
+    p === "instagram" ||
+    p === "tiktok" ||
+    p === "facebook"
+  );
+}
 
 export interface RuntimeMessage {
   type: string;
@@ -32,51 +49,26 @@ export async function handleRuntimeMessage(
 ): Promise<boolean> {
   // Translation Relay Service
   if (message.type === "translate_text") {
-    const textToTranslate = message.text ?? "";
-    chrome.storage.local.get(["lang"], async (res) => {
-      const targetLang = res.lang === "tr" ? "tr" : "en";
-      try {
-        const textToTranslate = String(message.text ?? "");
-        let url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(
-          textToTranslate,
-        )}`;
-        let response = await fetch(url);
-        if (!response.ok) {
-          sendResponse({ error: "Translation fetch failed" });
-          return;
-        }
-        let data = await response.json();
-        if (data && data[0]) {
-          const detectedLang = data[2];
-          if (detectedLang === targetLang) {
-            const swappedLang = targetLang === "tr" ? "en" : "tr";
-            url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${swappedLang}&dt=t&q=${encodeURIComponent(
-              textToTranslate,
-            )}`;
-            response = await fetch(url);
-            if (response.ok) {
-              data = await response.json();
-            }
-          }
-
-          if (data && data[0]) {
-            const translated = data[0]
-              .map((item: string[]) => item[0])
-              .join("");
-            sendResponse({ translation: translated });
-          } else {
-            sendResponse({ error: "Invalid translation response" });
-          }
-        } else {
-          sendResponse({ error: "Invalid translation response" });
-        }
-      } catch (err: unknown) {
-        logger.error("Translation query failed:", err);
-        sendResponse({
-          error: err instanceof Error ? err.message || "Error" : "Error",
-        });
-      }
-    });
+    const textToTranslate = String(message.text ?? "").trim();
+    if (!textToTranslate) {
+      sendResponse({ error: "Boş metin çevrilemez." });
+      return true;
+    }
+    try {
+      // Shared service: LRU + chrome.storage cache, dict-chrome-ex primary,
+      // MyMemory fallback. Keeps background and content-script caches aligned.
+      const result = await translateText(textToTranslate);
+      sendResponse({
+        translation: result.translation,
+        targetLang: result.targetLang,
+        source: result.cached ? "cache" : "cloud",
+      });
+    } catch (err: unknown) {
+      logger.error("Translation query failed:", err);
+      sendResponse({
+        error: err instanceof Error ? err.message || "Error" : "Error",
+      });
+    }
     return true;
   }
 
@@ -293,6 +285,49 @@ export async function handleRuntimeMessage(
         sendResponse({ response: `Hata: ${errMsg}` });
       }
     });
+    return true;
+  }
+
+  // Short-form video scroll counter (Reels, Shorts, TikTok, FB Reels)
+  if (message.type === "INCREMENT_SHORT_VIDEO") {
+    const platform = message.platform;
+    if (!isValidShortVideoPlatform(platform)) {
+      sendResponse({ ok: false });
+      return false;
+    }
+
+    shortVideoWriteQueue = shortVideoWriteQueue.then(
+      () =>
+        new Promise<void>((resolve) => {
+          const todayStr = new Date().toLocaleDateString("sv");
+          chrome.storage.local.get([SHORT_VIDEO_STATS_KEY], (res) => {
+            const allStats =
+              (res[SHORT_VIDEO_STATS_KEY] as Record<
+                string,
+                DailyShortVideoStats
+              >) || {};
+            const prev = allStats[todayStr] || {
+              youtube: 0,
+              instagram: 0,
+              tiktok: 0,
+              facebook: 0,
+            };
+            const updatedToday: DailyShortVideoStats = {
+              youtube: prev.youtube || 0,
+              instagram: prev.instagram || 0,
+              tiktok: prev.tiktok || 0,
+              facebook: prev.facebook || 0,
+              [platform]: (prev[platform] || 0) + 1,
+            };
+            allStats[todayStr] = updatedToday;
+
+            chrome.storage.local.set({ [SHORT_VIDEO_STATS_KEY]: allStats }, () => {
+              sendResponse({ ok: true, todayStats: updatedToday });
+              resolve();
+            });
+          });
+        }),
+    );
     return true;
   }
 

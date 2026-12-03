@@ -9,11 +9,28 @@
  * instead of the centralized logger — bundling that caused esbuild name
  * collisions that crashed the content IIFE.
  */
-import { contentWarn, contentError } from "@/content/contentLogger.js";
+import { contentWarn } from "@/content/contentLogger.js";
+import {
+  initTranslationClient,
+  translateSelectionText,
+  type TranslationSource,
+} from "@/content/infobox/translationClient.js";
 
 let bubbleHost: HTMLDivElement | null = null;
+let bubbleContentEl: HTMLElement | null = null;
+let bubbleSourceEl: HTMLElement | null = null;
+/** Guards against out-of-order responses when the user re-selects quickly. */
+let activeRequestId = 0;
+
+const SOURCE_LABELS: Record<TranslationSource, string> = {
+  cache: "CACHE",
+  local: "YEREL",
+  cloud: "BULUT",
+};
 
 export function initUniversalInfoBox(): void {
+  initTranslationClient();
+
   chrome.storage.local.get(
     ["universalInfoBoxEnabled", "universalInfoBoxHotkey"],
     (settings) => {
@@ -48,6 +65,7 @@ function handleTextSelection(e: MouseEvent, hotkey: string): void {
   setTimeout(() => {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed) {
+      activeRequestId++;
       removeBubble();
       return;
     }
@@ -62,30 +80,34 @@ function handleTextSelection(e: MouseEvent, hotkey: string): void {
       return;
     }
 
+    let rect: DOMRect;
     try {
-      if (!chrome.runtime?.id) {
-        return;
-      }
-      chrome.runtime.sendMessage(
-        { type: "translate_text", text: text },
-        (response: { translation?: string }) => {
-          if (chrome.runtime.lastError) {
-            contentWarn(
-              "[InfoBox] translate_text lastError:",
-              chrome.runtime.lastError,
-            );
-            return;
-          }
-          if (response && response.translation) {
-            showTranslationBubble(response.translation, selection);
-          } else {
-            contentWarn("[InfoBox] translate_text yanıtsız:", response);
-          }
-        },
-      );
+      rect = selection.getRangeAt(0).getBoundingClientRect();
     } catch (err) {
-      contentError("[InfoBox] sendMessage hatası:", err);
+      contentWarn("[InfoBox] Selection rect alınamadı:", err);
+      return;
     }
+
+    const requestId = ++activeRequestId;
+
+    // Paint the bubble instantly in a loading state; the perceived latency
+    // collapses to the paint even when the slow cloud path is used.
+    showBubble(rect, null);
+
+    translateSelectionText(text)
+      .then((outcome) => {
+        if (requestId !== activeRequestId) {
+          return;
+        }
+        updateBubbleContent(outcome.translation, outcome.source);
+      })
+      .catch((err: unknown) => {
+        if (requestId !== activeRequestId) {
+          return;
+        }
+        contentWarn("[InfoBox] Çeviri başarısız:", err);
+        updateBubbleContent("Çeviri alınamadı.", null);
+      });
   }, 10);
 }
 
@@ -105,12 +127,32 @@ function removeBubble(): void {
     }
     bubbleHost = null;
   }
+  bubbleContentEl = null;
+  bubbleSourceEl = null;
 }
 
-function showTranslationBubble(
+/**
+ * Fills the already-visible bubble (or reports a failure) without rebuilding
+ * or repositioning it.
+ */
+function updateBubbleContent(
   translationText: string,
-  selection: Selection,
+  source: TranslationSource | null,
 ): void {
+  if (!bubbleContentEl) {
+    return;
+  }
+  bubbleContentEl.classList.remove("loading");
+  bubbleContentEl.textContent = translationText;
+  if (!source) {
+    bubbleContentEl.classList.add("error");
+  } else if (bubbleSourceEl) {
+    bubbleContentEl.classList.remove("error");
+    bubbleSourceEl.textContent = SOURCE_LABELS[source];
+  }
+}
+
+function showBubble(rect: DOMRect, translationText: string | null): void {
   removeBubble();
 
   if (!document.body) {
@@ -122,8 +164,6 @@ function showTranslationBubble(
   bubbleHost.style.zIndex = "2147483647";
   bubbleHost.style.pointerEvents = "auto";
 
-  const range = selection.getRangeAt(0);
-  const rect = range.getBoundingClientRect();
   const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
   const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
 
@@ -171,6 +211,13 @@ function showTranslationBubble(
       text-transform: uppercase;
       margin: 0;
     }
+    .bubble-source {
+      color: #64748b;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
     .bubble-close {
       background: transparent;
       border: none;
@@ -188,6 +235,23 @@ function showTranslationBubble(
     .bubble-content {
       word-break: break-word;
       font-weight: 500;
+    }
+    .bubble-content.loading {
+      color: #94a3b8;
+      font-style: italic;
+      animation: bubblePulse 1.1s ease-in-out infinite;
+    }
+    .bubble-content.error {
+      color: #fca5a5;
+    }
+    @keyframes bubblePulse {
+      0%,
+      100% {
+        opacity: 0.45;
+      }
+      50% {
+        opacity: 1;
+      }
     }
     @keyframes bubbleFadeIn {
       from {
@@ -221,20 +285,34 @@ function showTranslationBubble(
   title.className = "bubble-title";
   title.textContent = "AI TRANSLATE";
 
+  const sourceTag = document.createElement("span");
+  sourceTag.className = "bubble-source";
+  sourceTag.textContent = "";
+
   const closeBtn = document.createElement("button");
   closeBtn.className = "bubble-close";
   closeBtn.textContent = "✕";
   closeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
+    activeRequestId++;
     removeBubble();
   });
 
   header.appendChild(title);
+  header.appendChild(sourceTag);
   header.appendChild(closeBtn);
 
   const content = document.createElement("div");
   content.className = "bubble-content";
-  content.textContent = translationText;
+  if (translationText === null) {
+    content.classList.add("loading");
+    content.textContent = "Çevriliyor…";
+  } else {
+    content.textContent = translationText;
+  }
+
+  bubbleContentEl = content;
+  bubbleSourceEl = sourceTag;
 
   wrapper.appendChild(header);
   wrapper.appendChild(content);

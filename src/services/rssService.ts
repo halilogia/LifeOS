@@ -37,23 +37,6 @@ function parseDateText(raw: string, fallback: number): number {
   return Number.isNaN(t) ? fallback : t;
 }
 
-function parseChannelTitle(blocks: XmlBlock[]): string {
-  return extractBlockText(findFirst(blocks, "title")) || "Bilinmeyen Feed";
-}
-
-function parseSiteUrl(blocks: XmlBlock[], feedUrl: string): string {
-  const linkNode = findFirst(blocks, "link");
-  const href = linkNode?.attrs.href || extractBlockText(linkNode);
-  if (href) {
-    return href;
-  }
-  try {
-    return new URL(feedUrl).origin;
-  } catch {
-    return feedUrl;
-  }
-}
-
 // DOMParser background service worker'da YOK. Bu yüzden hafif XML parser
 // yazıldı: tagsoup-style — `<channel>...</channel>` ve `<item>...</item>` bloklarını
 // regex ile yakalar, nested elementleri (description içindeki HTML) escape eder.
@@ -62,7 +45,7 @@ function parseSiteUrl(blocks: XmlBlock[], feedUrl: string): string {
 
 
 function decodeEntities(input: string): string {
-  if (!input) return "";
+  if (!input) {return "";}
   return input
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
@@ -77,7 +60,7 @@ function decodeEntities(input: string): string {
 }
 
 function cleanXmlContent(raw: string): string {
-  if (!raw) return "";
+  if (!raw) {return "";}
   const cdata = raw.match(/<!\[CDATA\[([\s\S]*?)\]\]>/i);
   const text = cdata ? cdata[1] : raw;
   return decodeEntities(text)
@@ -99,13 +82,14 @@ function extractTagAttr(xml: string, tag: string, attr: string): string {
 }
 
 function extractFirstImage(xml: string): string {
-  const enclosure = extractTagAttr(xml, "enclosure", "url");
-  if (enclosure) return enclosure;
-  const mediaContent = extractTagAttr(xml, "media:content", "url");
-  if (mediaContent) return mediaContent;
-  const img = extractTagAttr(xml, "img", "src");
-  if (img) return img;
-  return "";
+  const candidates = [
+    extractTagAttr(xml, "enclosure", "url"),
+    extractTagAttr(xml, "media:content", "url"),
+    extractTagAttr(xml, "media:thumbnail", "url"),
+    extractTagAttr(xml, "itunes:image", "href"),
+    extractTagAttr(xml, "img", "src"),
+  ];
+  return candidates.find(Boolean) || "";
 }
 
 export function parseRssFeedDirect(

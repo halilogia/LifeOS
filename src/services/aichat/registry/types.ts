@@ -8,7 +8,6 @@
 import type { ITodoRepository } from "@/domain/repositories/ITodoRepository.js";
 import type { INoteRepository } from "@/domain/repositories/INoteRepository.js";
 import type { IMemoryRepository } from "@/domain/repositories/IMemoryRepository.js";
-import type { IMediaRepository } from "@/domain/repositories/IMediaRepository.js";
 import type { IKpssRepository } from "@/domain/repositories/IKpssRepository.js";
 import type { ComponentChildren } from "preact";
 
@@ -17,7 +16,6 @@ export interface AiActionExecutionContext {
   todoRepo: ITodoRepository;
   noteRepo: INoteRepository;
   memoryRepo: IMemoryRepository;
-  mediaRepo?: IMediaRepository;
   kpssRepo?: IKpssRepository;
   onManualSync?: () => Promise<void>;
 }

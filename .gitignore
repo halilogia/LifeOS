@@ -48,4 +48,48 @@ public/pdf/*.pdf
 
 
 archive/
-brain/
+# brain/ tracked for core-docs
+brain/scratch/
+brain/.chat-history/
+
+# --- Auto-added common ignores ---
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+out/
+target/
+.next/
+.nuxt/
+.cache/
+.godot/
+Library/
+Temp/
+Obj/
+Launch.exe
+*.exe
+*.dll
+*.pdb
+*.msi
+*.pak
+*.iso
+*.rar
+*.7z
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.sf2
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+screenshots/
+.agents/
+.gravityguard/
+vendor/mlenv/
+windows/flutter/ephemeral/
+

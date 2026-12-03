@@ -13,6 +13,13 @@
 import { create } from "zustand";
 import { scheduleCloudBackup } from "@/utils/cloudBackup.js";
 import { userSyncProfileRepo } from "@/infrastructure/persistence/repositories/ChromeStorageUserSyncProfileRepository.js";
+import {
+  DEFAULT_SHORT_VIDEO_SETTINGS,
+  SHORT_VIDEO_SETTINGS_KEY,
+  SHORT_VIDEO_STATS_KEY,
+  type DailyShortVideoStats,
+  type ShortVideoTrackerSettings,
+} from "@/content/detox/shortVideoDetector.js";
 
 const ENABLED_KEY = "detox_enabled";
 const SITES_KEY = "detox_blocked_sites";
@@ -62,14 +69,23 @@ interface DetoxState {
   endTime: number;
   setEndTime: (t: number) => void;
   screenTimeStats: Record<string, number>;
+  shortVideoStats: Record<string, DailyShortVideoStats>;
+  shortVideoSettings: ShortVideoTrackerSettings;
   distractionSettings: DistractionSettings;
   setDistractionSettings: (
     settings:
       | Partial<DistractionSettings>
       | ((prev: DistractionSettings) => DistractionSettings),
   ) => void;
+  setShortVideoSettings: (
+    settings:
+      | Partial<ShortVideoTrackerSettings>
+      | ((prev: ShortVideoTrackerSettings) => ShortVideoTrackerSettings),
+  ) => void;
   loadConfig: () => Promise<void>;
   loadScreenTimeStats: () => Promise<void>;
+  loadShortVideoStats: () => Promise<void>;
+  resetTodayShortVideoStats: () => void;
   saveBlockedSites: (sites: string[]) => void;
   saveDistractionSettings: (settings: DistractionSettings) => void;
   saveLimits: (limits: Record<string, number>) => void;
@@ -88,6 +104,8 @@ export const useDetoxState = create<DetoxState>()((set, get) => ({
   endTime: 0,
   setEndTime: (t) => set({ endTime: t }),
   screenTimeStats: {},
+  shortVideoStats: {},
+  shortVideoSettings: DEFAULT_SHORT_VIDEO_SETTINGS,
   distractionSettings: DEFAULT_DISTRACTION_SETTINGS,
   setDistractionSettings: (updater) =>
     set((s) => {
@@ -97,6 +115,15 @@ export const useDetoxState = create<DetoxState>()((set, get) => ({
           : { ...s.distractionSettings, ...updater };
       get().saveDistractionSettings(updated);
       return { distractionSettings: updated };
+    }),
+  setShortVideoSettings: (updater) =>
+    set((s) => {
+      const updated =
+        typeof updater === "function"
+          ? updater(s.shortVideoSettings)
+          : { ...s.shortVideoSettings, ...updater };
+      chrome.storage.local.set({ [SHORT_VIDEO_SETTINGS_KEY]: updated });
+      return { shortVideoSettings: updated };
     }),
 
   loadConfig: async () => {
@@ -201,6 +228,41 @@ export const useDetoxState = create<DetoxState>()((set, get) => ({
     const stats =
       (res.screen_time_stats?.[todayStr] as Record<string, number>) || {};
     set({ screenTimeStats: stats });
+  },
+
+  loadShortVideoStats: async () => {
+    const res = await new Promise<Record<string, unknown>>((resolve) =>
+      chrome.storage.local.get(
+        [SHORT_VIDEO_STATS_KEY, SHORT_VIDEO_SETTINGS_KEY],
+        (r) => resolve(r),
+      ),
+    );
+    const stats =
+      (res[SHORT_VIDEO_STATS_KEY] as Record<string, DailyShortVideoStats>) ||
+      {};
+    const settingsRaw = res[SHORT_VIDEO_SETTINGS_KEY] as
+      | Partial<ShortVideoTrackerSettings>
+      | undefined;
+    set({
+      shortVideoStats: stats,
+      shortVideoSettings: settingsRaw
+        ? { ...DEFAULT_SHORT_VIDEO_SETTINGS, ...settingsRaw }
+        : DEFAULT_SHORT_VIDEO_SETTINGS,
+    });
+  },
+
+  resetTodayShortVideoStats: () => {
+    const todayStr = new Date().toLocaleDateString("sv");
+    const current = { ...get().shortVideoStats };
+    current[todayStr] = {
+      youtube: 0,
+      instagram: 0,
+      tiktok: 0,
+      facebook: 0,
+    };
+    chrome.storage.local.set({ [SHORT_VIDEO_STATS_KEY]: current }, () => {
+      set({ shortVideoStats: current });
+    });
   },
 
   saveBlockedSites: (sites) => {

@@ -1,7 +1,7 @@
 /**
- * Types for 100% Off Game Assets & Dev Deals module.
+ * Types for Game Assets & Dev Deals module.
  * Exclusively covers game development assets (2D, 3D, audio, UI, textures)
- * that are normally paid but currently 100% discounted or free to claim.
+ * that are normally paid and currently on sale with a real original price.
  * Consumer games and in-game loot belong to the Free Games module.
  */
 
@@ -29,8 +29,8 @@ export interface GameAssetItem {
   description: string;
   source: Exclude<AssetSource, "all">;
   category: AssetCategory;
-  worth: string; // original price, e.g. "$19.99", "$49.99", "100% Off"
-  discountPercent: number; // 100 for fully discounted deals
+  worth: string; // verified original price, e.g. "$19.99"
+  discountPercent: number; // real discount percentage, e.g. 50
   endDate?: string; // sale / giveaway end, e.g. "Wed, 04 Nov 2026 18:00:00 GMT"
   platforms?: string; // "Itch.io, DRM-Free", "Unreal Engine, Fab", "Unity Asset Store"
   instructions?: string;
@@ -38,7 +38,7 @@ export interface GameAssetItem {
   license?: string;
   author?: string;
   publishedDate?: string;
-  price?: string; // "$0.00"
+  price?: string; // real current sale price, e.g. "$1.50"
   isPermanent?: boolean;
 }
 

@@ -76,4 +76,15 @@ export const detox = {
   detox_kpss_solve: "You could have solved some practice exam questions",
   detox_read_pages: "You could have read a few pages of a book",
   detox_pomodoro_complete: "You could have completed a focus session",
+
+  // ── Short-Video Scroll Counter (StopScroll / Brainrot) ───────────────
+  detox_short_video_title: "Short Video Scroll Counter (StopScroll)",
+  detox_short_video_desc:
+    "Track individual short-form videos scrolled across Reels, YouTube Shorts, TikTok, and Facebook Reels.",
+  detox_short_video_today_label: "today",
+  detox_short_video_reset: "Reset Today",
+  detox_short_video_enable: "Enable Short Video Counter",
+  detox_short_video_overlay: "Show Floating Counter Pill (🧠)",
+  detox_short_video_weekly_title: "Last 7 Days Scroll History",
+  detox_short_video_weekly_total: "7-Day Total: {count}",
 };

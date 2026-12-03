@@ -4,6 +4,7 @@ import { translations } from "@/utils/i18n.js";
 import { DetoxUsageCard } from "@/components/detox/DetoxUsageCard.js";
 import { DetoxStatusCard } from "@/components/detox/DetoxStatusCard.js";
 import { DetoxDistractionCard } from "@/components/detox/DetoxDistractionCard.js";
+import { DetoxShortVideoCard } from "@/components/detox/DetoxShortVideoCard.js";
 import { useDetox } from "@/presentation/hooks/useDetox.js";
 import { useUIStore } from "@/presentation/store/uiStore.js";
 
@@ -40,6 +41,10 @@ export function DetoxView({ lang }: DetoxViewProps) {
     endTime,
     setEndTime,
     screenTimeStats,
+    shortVideoStats,
+    shortVideoSettings,
+    setShortVideoSettings,
+    resetTodayShortVideoStats,
     distractionSettings,
     setDistractionSettings,
     saveBlockedSites,
@@ -199,6 +204,14 @@ export function DetoxView({ lang }: DetoxViewProps) {
           showAllStats={showAllStats}
           formatDurationText={formatDurationText}
           onToggleShowAllStats={() => setShowAllStats(!showAllStats)}
+        />
+
+        <DetoxShortVideoCard
+          t={t}
+          shortVideoStats={shortVideoStats}
+          shortVideoSettings={shortVideoSettings}
+          onUpdateSettings={setShortVideoSettings}
+          onResetToday={resetTodayShortVideoStats}
         />
 
         <DetoxDistractionCard

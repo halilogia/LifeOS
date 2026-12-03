@@ -1,7 +1,7 @@
 /**
  * AiActionBadge.tsx
  * Visual confirmation badge rendered in AI chat when a background action
- * (Media Vault add, batch items, task creation, note save, memory update) executes.
+ * (task creation, note save, memory update) executes.
  * Clean Architecture - Presentational Component.
  */
 
@@ -37,75 +37,7 @@ export function AiActionBadge({
 
   let label: string;
 
-  if (action === "add_media") {
-    const title = String(actionParams?.title ?? "");
-    const type = String(actionParams?.type ?? "book");
-    const typeLabel =
-      type === "book"
-        ? "Kitap"
-        : type === "movie"
-          ? "Film"
-          : type === "tv"
-            ? "Dizi"
-            : "Oyun";
-    label = `${t.action_media_added || "Media Vault'a Eklendi"} (${typeLabel}): "${title}"`;
-    iconSvg = (
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-      </svg>
-    );
-  } else if (action === "batch_add_media") {
-    const items = Array.isArray(actionParams?.items) ? actionParams.items : [];
-    label = `${items.length} ${t.action_batch_media_added || "Eser Media Vault'a Eklendi"}`;
-    iconSvg = (
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="m16 6 4 14" />
-        <path d="M12 6v14" />
-        <path d="M8 8v12" />
-        <path d="M4 4v16" />
-      </svg>
-    );
-  } else if (action === "add_media_quote") {
-    const bookTitle = String(actionParams?.book_title ?? "");
-    label = `${t.action_quote_added || "Alıntı Eklendi"}: "${bookTitle}"`;
-    iconSvg = (
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z" />
-        <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z" />
-      </svg>
-    );
-  } else if (action === "update_media_progress") {
-    const title = String(actionParams?.title ?? "");
-    label = `İlerleme Güncellendi: "${title}"`;
-  } else if (action === "create_task") {
+  if (action === "create_task") {
     const text = String(actionParams?.text ?? "");
     label = `${t.action_task_added || "Görev Eklendi"}: "${text}"`;
   } else if (action === "batch_create_tasks") {

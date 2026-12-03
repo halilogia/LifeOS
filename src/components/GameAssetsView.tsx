@@ -61,7 +61,7 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
         {loading && (
           <div className="free-games-loading">
             <div className="spinner"></div>
-            <p>{t.game_assets_loading || "100% indirimli varlıklar taranıyor..."}</p>
+            <p>{t.game_assets_loading || "İndirimli geliştirici varlıkları taranıyor..."}</p>
           </div>
         )}
 
@@ -115,7 +115,6 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
                   claimed={claimedIds.includes(asset.id)}
                   onClaimToggle={handleClaimToggle}
                   getAssetLabel={t.game_assets_claim_btn || "Fırsatı Yakala"}
-                  badge100Label={t.game_assets_badge_100 || "100% İNDİRİM"}
                   claimedLabel={t.game_assets_saved || "Kaydedildi"}
                   freeLabel={t.worth_free || "Ücretsiz"}
                 />
@@ -127,15 +126,12 @@ export function GameAssetsView({ lang }: GameAssetsViewProps) {
         {/* Footer Attribution */}
         <footer className="game-assets-attribution-footer game-assets-attribution">
           <p>
-            100% off game development asset feeds provided by{" "}
+            Gerçek fiyat ve indirim verileri{" "}
             <a href="https://itch.io/game-assets/on-sale" target="_blank" rel="noopener noreferrer">
               Itch.io
             </a>{" "}
-            &{" "}
-            <a href="https://www.fab.com/limited-time-free" target="_blank" rel="noopener noreferrer">
-              Epic Fab
-            </a>
-            .
+            on-sale akışından alınır. Hızlı portallar Epic Fab, Unity Asset Store ve Steam'a
+            yönlendirir.
           </p>
         </footer>
       </div>

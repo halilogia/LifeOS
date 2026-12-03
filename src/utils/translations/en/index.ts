@@ -22,7 +22,6 @@ import { uib } from "./uib.js";
 import { willpower } from "./willpower.js";
 import { zen } from "./zen.js";
 import { network } from "./network.js";
-import { media } from "./media.js";
 
 export const en = {
   ...agent,
@@ -46,5 +45,4 @@ export const en = {
   ...willpower,
   ...zen,
   ...network,
-  ...media,
 };

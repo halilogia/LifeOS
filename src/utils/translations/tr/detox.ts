@@ -76,4 +76,15 @@ export const detox = {
   detox_kpss_solve: "Birkaç KPSS test sorusu çözebilirdin",
   detox_read_pages: "Birkaç sayfa kitap okuyabilirdin",
   detox_pomodoro_complete: "Bir odaklanma seansı tamamlayabilirdin",
+
+  // ── Short-Video Scroll Counter (StopScroll / Brainrot) ───────────────
+  detox_short_video_title: "Kısa Video Kaydırma Sayacı (StopScroll)",
+  detox_short_video_desc:
+    "Reels, YouTube Shorts, TikTok ve Facebook Reels üzerinde kaydırdığınız kısa videoları canlı takip edin.",
+  detox_short_video_today_label: "bugün",
+  detox_short_video_reset: "Bugünü Sıfırla",
+  detox_short_video_enable: "Kısa Video Sayacını Aktif Et",
+  detox_short_video_overlay: "Ekranda Yüzen Sayaç Göster (🧠)",
+  detox_short_video_weekly_title: "Son 7 Günlük Kaydırma İstatistiği",
+  detox_short_video_weekly_total: "7 Gün Toplam: {count}",
 };

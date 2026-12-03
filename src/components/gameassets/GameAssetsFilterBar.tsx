@@ -44,11 +44,11 @@ export function GameAssetsFilterBar({
       <div className="game-assets-header-row">
         <div>
           <h2 className="game-assets-title">
-            {t.game_assets_title || "100% İndirimli Oyun Geliştirme Varlıkları"}
+            {t.game_assets_title || "Oyun Geliştirici Fırsatları"}
           </h2>
           <p className="game-assets-subtitle">
             {t.game_assets_subtitle ||
-              "Oyun projeleriniz için normalde ücretli olup %100 indirime giren 2D/3D modeller, sesler, animasyonlar ve UI paketleri"}
+              "Oyun projeleriniz için normalde ücretli olup indirime giren 2D/3D modeller, sesler, animasyonlar ve UI paketleri"}
           </p>
         </div>
 

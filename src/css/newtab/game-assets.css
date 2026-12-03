@@ -343,6 +343,21 @@
   color: #cbd5e1;
 }
 
+.asset-card .game-badges {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 80%;
+}
+
+.asset-card .asset-price-current {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #4ade80;
+}
+
 .asset-card .asset-discount-badge {
   font-weight: 800;
   letter-spacing: 0.4px;

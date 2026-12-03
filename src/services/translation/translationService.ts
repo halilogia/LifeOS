@@ -7,6 +7,15 @@
 
 import { LOCAL_TRANSLATION_CACHE } from "@/infrastructure/storage/keys.js";
 import { logger } from "@/utils/logger.js";
+import {
+  guessSourceLanguage,
+  resolveTargetLanguage as resolveTargetLanguageFrom,
+} from "@/services/translation/langDetect.js";
+
+// Re-exported for backwards compatibility: these heuristics are pure and are
+// also consumed directly by the content-script translation client.
+export { isLikelyTurkish } from "@/services/translation/langDetect.js";
+
 
 const MAX_CACHE_SIZE = 500;
 const translationCache = new Map<string, string>();
@@ -75,34 +84,11 @@ function schedulePersistCache(): void {
 }
 
 /**
- * Heuristic to detect whether text is likely Turkish.
- * Checks for Turkish-specific characters and high-frequency Turkish stopwords.
- */
-export function isLikelyTurkish(text: string): boolean {
-  if (!text) {
-    return false;
-  }
-  // Check unique Turkish characters
-  if (/[çğıöşüÇĞİÖŞÜ]/.test(text)) {
-    return true;
-  }
-  // Check frequent Turkish grammatical particles & stopwords
-  return /\b(ve|bir|bu|ile|için|olan|da|de|gibi|çok|daha|kadar|sonra|olarak|var|yok|ama|veya|fakat|ancak|çünkü|bunu|şun|ben|sen|biz|siz|onlar)\b/i.test(
-    text,
-  );
-}
-
-/**
  * Determines the target language for translation based on text heuristics and user setting.
+ * Thin wrapper that binds the shared pure heuristic to the cached user setting.
  */
 export function resolveTargetLanguage(text: string, userLang?: string): string {
-  const preferredLang = userLang || cachedUserLang;
-  // If text is clearly Turkish, translate to English
-  if (isLikelyTurkish(text)) {
-    return preferredLang === "tr" ? "en" : "en";
-  }
-  // If text is foreign/English, translate to user's preferred language (default 'tr')
-  return preferredLang;
+  return resolveTargetLanguageFrom(text, userLang || cachedUserLang);
 }
 
 /**
@@ -289,7 +275,7 @@ export async function translateText(
     logger.warn("[translationService] Primary provider (dict-chrome-ex) failed, attempting fallbacks:", primaryErr);
 
     // If a custom mock fetch is passed in tests that only handled the original URL, don't crash fallback
-    const sourceLang = isLikelyTurkish(trimmed) ? "tr" : "en";
+    const sourceLang = guessSourceLanguage(trimmed);
 
     // 2. Try Secondary Fallback: MyMemory API
     try {

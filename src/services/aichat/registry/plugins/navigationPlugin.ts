@@ -18,7 +18,6 @@ const VIEW_TITLES_TR: Record<string, string> = {
   eisenhower: "Eisenhower Matrisi",
   calendar: "Takvim & Ajanda",
   notes: "Notlar & Düşünce Sandığı",
-  media: "Media Vault (Kitap, Film, Dizi, Oyun)",
   pomodoro: "Pomodoro & Odaklanma",
   willpower: "İrade Takibi",
   hifiz: "Hıfız Takibi",
@@ -40,7 +39,7 @@ const VIEW_TITLES_TR: Record<string, string> = {
 export const navigationPlugin: AiFeaturePlugin = {
   id: "navigation",
   name: "Sayfa & Görünüm Yönlendirici",
-  description: "Allows the AI to navigate the user to any of the 23 views in LifeOS upon request.",
+  description: "Allows the AI to navigate the user to any active LifeOS view upon request.",
 
   getContextSnapshot: async () => {
     try {
@@ -59,7 +58,7 @@ export const navigationPlugin: AiFeaturePlugin = {
     {
       name: "navigate_view",
       description:
-        "Navigates the user directly to a specific view in LifeOS (e.g. 'pomodoro', 'bist', 'media', 'notes', 'kpss', 'prayer', 'list', 'calendar', etc.)",
+        "Navigates the user directly to a specific view in LifeOS (e.g. 'pomodoro', 'bist', 'notes', 'kpss', 'prayer', 'list', 'calendar', etc.)",
       parametersExample: {
         view: "pomodoro",
         tab: "focus",
@@ -74,8 +73,6 @@ export const navigationPlugin: AiFeaturePlugin = {
         let targetView = rawView;
         if (targetView === "tasks" || targetView === "todo" || targetView === "todos") {
           targetView = "list";
-        } else if (targetView === "books" || targetView === "library" || targetView === "kitaplık") {
-          targetView = "media";
         } else if (targetView === "timer" || targetView === "focus") {
           targetView = "pomodoro";
         } else if (targetView === "stock" || targetView === "stocks" || targetView === "borsa") {

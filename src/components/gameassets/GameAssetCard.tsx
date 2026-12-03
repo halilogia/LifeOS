@@ -14,7 +14,6 @@ interface GameAssetCardProps {
   getAssetLabel: string;
   claimedLabel: string;
   freeLabel: string;
-  badge100Label: string;
 }
 
 const SOURCE_NAMES: Record<GameAssetItem["source"], string> = {
@@ -32,12 +31,14 @@ export function GameAssetCard({
   getAssetLabel,
   claimedLabel,
   freeLabel,
-  badge100Label,
 }: GameAssetCardProps) {
   const sourceName = SOURCE_NAMES[asset.source] || "Geliştirici Fırsatı";
   const categoryBadge = asset.category.toUpperCase();
   const hasWorth = !!asset.worth && asset.worth.toUpperCase() !== "N/A";
   const hasEnd = !!asset.endDate && asset.endDate.toUpperCase() !== "N/A";
+  const hasPrice = !!asset.price && asset.price !== asset.worth;
+  const discountLabel =
+    asset.discountPercent >= 100 ? freeLabel : `-%${asset.discountPercent}`;
   const platformBadges = (asset.platforms || "")
     .split(",")
     .map((p) => p.trim())
@@ -62,8 +63,13 @@ export function GameAssetCard({
               {asset.worth}
             </span>
           )}
+          {hasPrice && (
+            <span className="game-price-current asset-price-current">
+              {asset.price}
+            </span>
+          )}
           <span className="game-worth-badge free asset-discount-badge">
-            {hasWorth ? badge100Label : freeLabel}
+            {discountLabel}
           </span>
         </div>
 

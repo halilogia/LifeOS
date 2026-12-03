@@ -17,10 +17,14 @@ const PINNED_KEY = "sidebarPinned";
 const HIDDEN_KEY = "sidebarHidden";
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 saat recency bonus penceresi
 const RETIRED_VIEW_KEYS = new Set(["gov-jobs", "rss"]);
+const REMOVED_VIEW_KEYS = new Set(["media"]);
 
 function migrateViewList(values: string[]): string[] {
-  if (!values.some((key) => RETIRED_VIEW_KEYS.has(key))) return values;
-  const migrated = values.map((key) =>
+  const withoutRemoved = values.filter((key) => !REMOVED_VIEW_KEYS.has(key));
+  if (!withoutRemoved.some((key) => RETIRED_VIEW_KEYS.has(key))) {
+    return withoutRemoved;
+  }
+  const migrated = withoutRemoved.map((key) =>
     RETIRED_VIEW_KEYS.has(key) ? "news" : key,
   );
   return [...new Set(migrated)];
@@ -29,12 +33,17 @@ function migrateViewList(values: string[]): string[] {
 function migrateViewStats(
   values: Record<string, number>,
 ): Record<string, number> {
+  const migrated = { ...values };
+  for (const key of REMOVED_VIEW_KEYS) {
+    delete migrated[key];
+  }
   const legacyValues = [...RETIRED_VIEW_KEYS]
     .map((key) => values[key])
     .filter((value): value is number => typeof value === "number");
-  if (legacyValues.length === 0) return values;
+  if (legacyValues.length === 0) {
+    return migrated;
+  }
 
-  const migrated = { ...values };
   for (const key of RETIRED_VIEW_KEYS) {
     delete migrated[key];
   }
@@ -84,7 +93,7 @@ function setStorageItem<T>(key: string, value: T): Promise<void> {
 export const useSidebarUsageStore = create<SidebarUsageState>()((set, get) => ({
   usage: {},
   lastUsed: {},
-  autoSort: true,
+  autoSort: false,
   pinnedViews: [],
   hiddenViews: [],
   _saveTimer: null,
@@ -113,7 +122,7 @@ export const useSidebarUsageStore = create<SidebarUsageState>()((set, get) => ({
     set({
       usage,
       lastUsed,
-      autoSort: autoSortRaw === null ? true : autoSortRaw === true,
+      autoSort: autoSortRaw === true,
       pinnedViews,
       hiddenViews,
     });
@@ -217,6 +226,7 @@ export const useSidebarUsageStore = create<SidebarUsageState>()((set, get) => ({
     };
 
     return Array.from(allViews)
+      .filter((k) => !REMOVED_VIEW_KEYS.has(k))
       .map((k) => ({ k, s: score(k) }))
       .sort((a, b) => {
         if (b.s !== a.s) {

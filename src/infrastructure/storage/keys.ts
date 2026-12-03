@@ -46,7 +46,6 @@ export const SYNC_STOCK_CASH = "stockCash";
 
 /** Day scores (mood tracker): `Record<"YYYY-MM-DD", 1-10>`. */
 export const SYNC_DAY_SCORES = "dayScores";
-export const SYNC_MEDIA_ITEMS = "mediaItems";
 
 /** All AI-config keys for batch reads. */
 export const SYNC_AI_KEYS = [
@@ -140,7 +139,7 @@ export const LOCAL_CITY_PULSE_FAVORITES = "city_pulse_favorites";
 export const LOCAL_POMO_STATE = "pomoState";
 export const LOCAL_STOPWATCH_STATE = "stopwatchState";
 export const LOCAL_KPSS_PAST_QUIZZES = "kpss_past_quizzes";
-export const LOCAL_GAME_ASSETS_CACHE = "game_dev_assets_cache_v2";
+export const LOCAL_GAME_ASSETS_CACHE = "game_dev_assets_cache_v3";
 export const LOCAL_GAME_ASSETS_CLAIMED = "game_assets_claimed";
 export const LOCAL_GOV_JOBS_CACHE = "gov_jobs_cache";
 /** Kariyer Kapısı'nda incelenen ilanlar; sabit, content script ile paylaşılmak üzere types/govJobs.ts'te tanımlıdır. */

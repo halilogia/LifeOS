@@ -15,7 +15,6 @@ import type {
 
 import { navigationPlugin } from "./plugins/navigationPlugin.js";
 import { tasksPlugin } from "./plugins/tasksPlugin.js";
-import { mediaVaultPlugin } from "./plugins/mediaVaultPlugin.js";
 import { pomodoroPlugin } from "./plugins/pomodoroPlugin.js";
 import { routinesPlugin } from "./plugins/routinesPlugin.js";
 import { bistPlugin } from "./plugins/bistPlugin.js";
@@ -45,7 +44,6 @@ export function registerAiFeature(plugin: AiFeaturePlugin): void {
 export function initDefaultAiPlugins(): void {
   registerAiFeature(navigationPlugin);
   registerAiFeature(tasksPlugin);
-  registerAiFeature(mediaVaultPlugin);
   registerAiFeature(pomodoroPlugin);
   registerAiFeature(routinesPlugin);
   registerAiFeature(bistPlugin);

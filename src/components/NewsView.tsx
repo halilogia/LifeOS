@@ -14,7 +14,7 @@ import type { Language } from "@/types/types.js";
 import { getTranslation } from "@/utils/i18n.js";
 import type { RssFeed, RssItem } from "@/domain/repositories/IRssRepository.js";
 import { rssRepository } from "@/infrastructure/persistence/ChromeStorageRssRepository.js";
-import { getFaviconUrl, registerFeed, syncFeed } from "@/services/rssService.js";
+import { getFaviconUrl, hashString, registerFeed, syncFeed } from "@/services/rssService.js";
 
 interface NewsViewProps {
   lang: Language;
@@ -147,6 +147,8 @@ const CATEGORIES = [
   { id: "saved", label: "🔖 Kaydedilenler", category: "saved" },
 ];
 
+const FEED_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+
 function getCategoryColor(category: string): { bg: string; text: string; border: string } {
   switch (category) {
     case "Son Dakika":
@@ -179,12 +181,12 @@ function getCategoryColor(category: string): { bg: string; text: string; border:
 function formatRelativeTime(ts: number): string {
   const diff = Date.now() - ts;
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "Az önce";
-  if (minutes < 60) return `${minutes} dk önce`;
+  if (minutes < 1) {return "Az önce";}
+  if (minutes < 60) {return `${minutes} dk önce`;}
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} sa önce`;
+  if (hours < 24) {return `${hours} sa önce`;}
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} gün önce`;
+  if (days < 7) {return `${days} gün önce`;}
   return new Date(ts).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 }
 
@@ -224,7 +226,7 @@ export function NewsView({ lang }: NewsViewProps) {
     });
   }, []);
 
-  // Starter feed kontrolü ve otomatik temizlik
+  // Starter feed kontrolü, kayıt ve bayat feed senkronizasyonu
   const ensureFeedsReady = useCallback(async () => {
     let existing = await rssRepository.getFeeds();
 
@@ -250,27 +252,40 @@ export function NewsView({ lang }: NewsViewProps) {
       existing = sanitizedFeeds;
     }
 
-    // 2. Eksik starter feed'leri ekle
+    // 2. Eksik starter feed'leri ağ beklemeden kaydet
+    const knownUrls = new Set(existing.map((f) => f.url));
+    const additions: RssFeed[] = [];
     for (const starter of STARTER_FEEDS) {
-      if (!existing.some((f) => f.url === starter.url)) {
-        await registerFeed(starter.url, starter.title);
+      if (knownUrls.has(starter.url)) {continue;}
+      let siteUrl = starter.url;
+      try {
+        siteUrl = new URL(starter.url).origin;
+      } catch {
+        /* keep raw url */
       }
+      additions.push({
+        id: hashString(starter.url),
+        title: starter.title,
+        url: starter.url,
+        siteUrl,
+        lastFetchedAt: 0,
+      });
+    }
+    if (additions.length > 0) {
+      existing = [...existing, ...additions];
+      await rssRepository.saveFeeds(existing);
     }
 
-    // 3. Sıfır öğeli olanları veya eski görseli olmayanları senkronize et
-    const updatedFeeds = await rssRepository.getFeeds();
-    for (const f of updatedFeeds) {
-      const items = await rssRepository.getItems(f.id);
-      const hasImages = items.some((it) => !!it.imageUrl);
-      if (items.length === 0 || (!hasImages && !f.url.includes("kariyerbankasi"))) {
-        await syncFeed(f);
-      }
+    // 3. Yalnızca bayat feed'leri 4'erli gruplarla paralel senkronize et
+    const staleFeeds = existing.filter(
+      (f) => !f.lastFetchedAt || Date.now() - f.lastFetchedAt > FEED_SYNC_INTERVAL_MS,
+    );
+    for (let i = 0; i < staleFeeds.length; i += 4) {
+      await Promise.allSettled(staleFeeds.slice(i, i + 4).map((f) => syncFeed(f)));
     }
   }, []);
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    await ensureFeedsReady();
+  const readRepository = useCallback(async (): Promise<number> => {
     loadSavedItems();
 
     const loadedFeeds = await rssRepository.getFeeds();
@@ -297,8 +312,22 @@ export function NewsView({ lang }: NewsViewProps) {
       (a, b) => b.pubDate - a.pubDate,
     );
     setAllItems(merged);
-    setLoading(false);
-  }, [ensureFeedsReady, loadSavedItems]);
+    return merged.length;
+  }, [loadSavedItems]);
+
+  const loadAll = useCallback(async () => {
+    // Önce eldeki cache'i göster, ağ senkronunu arka planda yürüt
+    const cachedCount = await readRepository();
+    setLoading(cachedCount === 0);
+    setSyncing(true);
+    try {
+      await ensureFeedsReady();
+      await readRepository();
+    } finally {
+      setSyncing(false);
+      setLoading(false);
+    }
+  }, [ensureFeedsReady, readRepository]);
 
   useEffect(() => {
     void loadAll();
@@ -306,17 +335,22 @@ export function NewsView({ lang }: NewsViewProps) {
 
   const handleManualSync = useCallback(async () => {
     setSyncing(true);
-    const currentFeeds = await rssRepository.getFeeds();
-    for (const f of currentFeeds) {
-      await syncFeed(f);
+    try {
+      const currentFeeds = await rssRepository.getFeeds();
+      for (let i = 0; i < currentFeeds.length; i += 4) {
+        await Promise.allSettled(
+          currentFeeds.slice(i, i + 4).map((f) => syncFeed(f)),
+        );
+      }
+      await readRepository();
+    } finally {
+      setSyncing(false);
     }
-    await loadAll();
-    setSyncing(false);
-  }, [loadAll]);
+  }, [readRepository]);
 
   const handleAddFeedSubmit = useCallback(async () => {
     let url = newFeedUrl.trim();
-    if (!url) return;
+    if (!url) {return;}
     if (/^(https?:\/\/)?(www\.)?trthaber\.com\/?$/i.test(url)) {
       url = "https://www.trthaber.com/manset_articles.rss";
     }
@@ -353,10 +387,10 @@ export function NewsView({ lang }: NewsViewProps) {
     return allItems.filter((item) => {
       // 1. Kategori filtresi
       if (activeCategory === "saved") {
-        if (!savedItemIds.has(item.id)) return false;
+        if (!savedItemIds.has(item.id)) {return false;}
       } else if (activeCategory !== "all") {
         const catDef = CATEGORIES.find((c) => c.id === activeCategory);
-        if (catDef && item.category !== catDef.category) return false;
+        if (catDef && item.category !== catDef.category) {return false;}
       }
 
       // 2. Kaynak filtresi
@@ -369,7 +403,7 @@ export function NewsView({ lang }: NewsViewProps) {
         const q = searchQuery.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
         const matchDesc = item.description.toLowerCase().includes(q);
-        if (!matchTitle && !matchDesc) return false;
+        if (!matchTitle && !matchDesc) {return false;}
       }
 
       return true;
@@ -378,17 +412,19 @@ export function NewsView({ lang }: NewsViewProps) {
 
   // Hero Story (Öne Çıkan İlk Görselli Haber)
   const heroStory = useMemo(() => {
-    if (activeCategory === "saved" || searchQuery.trim()) return null;
+    if (activeCategory === "saved" || searchQuery.trim()) {return null;}
     return filteredStories.find((it) => it.imageUrl && it.imageUrl.length > 5) || null;
   }, [filteredStories, activeCategory, searchQuery]);
 
   const gridStories = useMemo(() => {
-    if (!heroStory) return filteredStories;
+    if (!heroStory) {return filteredStories;}
     return filteredStories.filter((it) => it.id !== heroStory.id);
   }, [filteredStories, heroStory]);
 
   return (
     <div
+      id="news-view"
+      className="view-content active"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -668,10 +704,10 @@ export function NewsView({ lang }: NewsViewProps) {
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: "8px",
-            overflowX: "auto",
+            rowGap: "8px",
             paddingBottom: "4px",
-            scrollbarWidth: "none",
           }}
         >
           {CATEGORIES.map((cat) => {
@@ -708,10 +744,10 @@ export function NewsView({ lang }: NewsViewProps) {
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: "6px",
-            overflowX: "auto",
+            rowGap: "6px",
             paddingBottom: "4px",
-            scrollbarWidth: "none",
           }}
         >
           <span style={{ fontSize: "0.72rem", color: "#64748b", fontWeight: 700, paddingRight: "4px" }}>
@@ -735,10 +771,12 @@ export function NewsView({ lang }: NewsViewProps) {
           </button>
           {feeds.map((f) => {
             const isSel = selectedFeedId === f.id;
+            const favicon = getFaviconUrl(f.siteUrl);
             return (
               <button
                 key={f.id}
                 onClick={() => setSelectedFeedId(f.id)}
+                title={f.title}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -752,19 +790,32 @@ export function NewsView({ lang }: NewsViewProps) {
                   fontSize: "0.74rem",
                   fontWeight: 600,
                   cursor: "pointer",
+                  flexShrink: 0,
+                  maxWidth: "240px",
                 }}
               >
-                <img
-                  src={getFaviconUrl(f.siteUrl)}
-                  alt=""
-                  width={14}
-                  height={14}
-                  style={{ borderRadius: "3px" }}
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = "none";
+                {favicon && (
+                  <img
+                    src={favicon}
+                    alt=""
+                    width={14}
+                    height={14}
+                    loading="lazy"
+                    style={{ borderRadius: "3px", flexShrink: 0 }}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                    }}
+                  />
+                )}
+                <span
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
-                />
-                {f.title}
+                >
+                  {f.title}
+                </span>
               </button>
             );
           })}
@@ -979,6 +1030,8 @@ export function NewsView({ lang }: NewsViewProps) {
             {gridStories.map((item) => {
               const isSaved = savedItemIds.has(item.id);
               const catTheme = getCategoryColor(item.category || "Haberler");
+              const sourceTitle =
+                feeds.find((f) => f.id === item.feedId)?.title || "Haber";
 
               return (
                 <article
@@ -1164,7 +1217,7 @@ export function NewsView({ lang }: NewsViewProps) {
                             background: item.read ? "#64748b" : "#fb923c",
                           }}
                         />
-                        TRT Haber
+                        {sourceTitle}
                       </span>
                       <span>{formatRelativeTime(item.pubDate)}</span>
                     </div>

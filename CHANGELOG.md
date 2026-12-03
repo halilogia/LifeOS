@@ -8,6 +8,17 @@ Bu dosya, **Life OS - Personal Dashboard** eklentisinin geliştirilme aşamalar�
 > Sürüm şeması tekilleştirilene kadar yeni çalışmalar `[Unreleased]` altında
 > toplanır.
 
+## [Unreleased] — 2026-11-03 (Çeviri Motoru Hızlandırma)
+
+### Performans & Çeviri Altyapısı
+- **Chrome yerleşik çeviri motoru (Translator API)**: `src/content/infobox/translationClient.ts` eklendi. Chrome 138+ cihaz içi `Translator` API'si çalışma zamanında tespit edilip dil paketi hazırsa ağa hiç çıkmadan çeviri yapılır (~30-100 ms, çevrimdışı). API yoksa sessizce bulut yoluna düşer.
+- **İki katmanlı önbellek içerik betiğine taşındı**: Aynı metin tekrar seçildiğinde artık arka plan/service worker turu yapılmıyor; LRU + `chrome.storage.local` (`translation_cache`, arka planla paylaşımlı) üzerinden ~0 ms dönüş sağlanıyor.
+- **İyimser popup**: Seçim kutusu cevap beklenmeden anında "Çevriliyor…" durumuyla çiziliyor, sonuç geldiğinde yerinde güncelleniyor. Sağ üstteki rozet motoru gösteriyor: `CACHE` / `YEREL` / `BULUT`.
+- **Yarış koşulu koruması**: Hızlı ardışık seçimlerde eski yanıtlar `activeRequestId` ile atılıyor; kapalı popup'a geç gelen cevap yazılmıyor.
+- **Arka plan tekilleştirmesi**: `runtimeMessageHandler` içindeki kopya `gtx` fetch'i kaldırıldı; artık `translationService.translateText` kullanılıyor (ortak önbellek, `dict-chrome-ex` birincil, MyMemory yedek).
+- **Paylaşılan dil tespiti**: `isLikelyTurkish` / `resolveTargetLanguage` / `guessSourceLanguage` saf `langDetect.ts` modülüne çıkarıldı; hem arka plan hem içerik betiği aynı kuralları kullanıyor.
+- **Testler**: `tests/translationClient.test.ts` (8 test) — yerel motor, bulut yedeği, önbellek isabeti, kalıcı önbellek hidrasyonu, TR→EN hedefleme ve hata yayılımı doğrulanıyor.
+
 ## [Unreleased] — 2026-10-04 (Architectural Hardening & Governance)
 
 ### Test & Derleme İyileştirmeleri

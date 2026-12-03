@@ -1,8 +1,8 @@
 /**
  * gameAssetsService
- * Service layer for 100% Off Game Development Assets & Developer Deals.
+ * Service layer for game development assets & developer deals.
  * Exclusively aggregates normally-paid game dev assets (2D art, 3D models, audio, UI, textures)
- * that are currently 100% discounted or claimable for free (Itch.io on-sale feeds, Epic Fab Free for the Month).
+ * that are currently on sale, using the real original price and discount from Itch.io.
  * Consumer games and in-game loot are explicitly excluded.
  */
 
@@ -19,21 +19,21 @@ import { logger } from "@/utils/logger.js";
 const ASSETS_CACHE_EXPIRY = 20 * 60 * 1000; // 20 minutes
 
 /**
- * Curated 100% off game development asset hubs & portals
+ * Curated game development asset hubs & portals
  */
 export const ASSET_HUBS: AssetHubShortcut[] = [
   {
     name: "Epic Fab Limited-Time Free",
     url: "https://www.fab.com/limited-time-free",
     description: "Unreal Engine & Fab monthly 100% free developer packs",
-    badge: "100% Off",
+    badge: "Free Rotation",
     category: "all",
   },
   {
-    name: "Itch.io 100% Off Sales",
+    name: "Itch.io Dev Asset Sales",
     url: "https://itch.io/game-assets/on-sale",
-    description: "Indie assets, 3D models and audio packs currently 100% off",
-    badge: "100% Off",
+    description: "Indie assets, 3D models and audio packs currently on sale",
+    badge: "On Sale",
     category: "all",
   },
   {
@@ -306,27 +306,35 @@ function parsePriceNumber(price?: string): number {
 }
 
 /**
- * Checks whether an Itch game asset is fully discounted / free to claim during a sale.
+ * Parses a real sale into verified deal data.
+ * Returns null unless itch.io provides a genuine original price that is higher
+ * than the current price. Pay-what-you-want listings report $0.00 for both
+ * prices, so they are rejected instead of being mislabelled as 100% off.
  */
-export function isFullyDiscountedAsset(p: {
-  rawTitle?: string;
+export function analyzeAssetDeal(p: {
   price?: string;
   fullPrice?: string;
   discountPercent?: number;
-}): boolean {
-  if (p.discountPercent === 100) {return true;}
-  const priceNum = parsePriceNumber(p.price);
-  const fullPriceNum = parsePriceNumber(p.fullPrice);
-  if (fullPriceNum > 0 && priceNum === 0) {return true;}
-  if (priceNum === 0 || p.price?.toLowerCase() === "free") {return true;}
-  if (p.rawTitle && (p.rawTitle.includes("[Free]") || p.rawTitle.includes("[100% Off]"))) {
-    return true;
-  }
-  return false;
+}): { originalPrice: number; currentPrice: number; discountPercent: number } | null {
+  const originalPrice = parsePriceNumber(p.fullPrice);
+  const currentPrice = parsePriceNumber(p.price);
+  if (!Number.isFinite(originalPrice) || originalPrice <= 0) {return null;}
+  if (!Number.isFinite(currentPrice) || currentPrice >= originalPrice) {return null;}
+
+  const computed = Math.round((1 - currentPrice / originalPrice) * 100);
+  const discountPercent =
+    p.discountPercent && p.discountPercent > 0 ? p.discountPercent : computed;
+  if (discountPercent <= 0) {return null;}
+
+  return {
+    originalPrice,
+    currentPrice,
+    discountPercent: Math.min(discountPercent, 100),
+  };
 }
 
 /**
- * Validates that cached items are true developer assets and not game loot / CC0 leftovers.
+ * Validates that cached items are real, currently discounted developer assets.
  */
 function isValidDevAssetCache(cached: CachedGameAssets | null): boolean {
   if (!cached || !Array.isArray(cached.data) || cached.data.length === 0) {
@@ -335,105 +343,22 @@ function isValidDevAssetCache(cached: CachedGameAssets | null): boolean {
   return cached.data.every((item) => {
     const src = item.source as string;
     const cat = item.category as string;
-    // Reject any game loot / consumer game giveaways
-    if (src === "gamerpower" || src === "kenney" || src === "opengameart" || cat === "loot") {
+    // Reject game loot, CC0 leftovers and the legacy fabricated Fab entries
+    if (
+      src === "gamerpower" ||
+      src === "kenney" ||
+      src === "opengameart" ||
+      src === "fab" ||
+      cat === "loot"
+    ) {
       return false;
     }
-    return item.discountPercent === 100;
+    return (
+      item.discountPercent > 0 &&
+      item.discountPercent <= 100 &&
+      parsePriceNumber(item.worth) > 0
+    );
   });
-}
-
-/**
- * Curated Epic Fab (Unreal Engine / Fab) monthly 100% free developer packs
- */
-export function getFabMonthlyFreeDeals(): GameAssetItem[] {
-  return [
-    {
-      id: "fab-deal-nature-environment",
-      title: "Stylized Nature Environment & Foliage Pack",
-      link: "https://www.fab.com/limited-time-free",
-      thumbnail: "https://img.itch.zone/aW1nLzMxMzUyMTY4LnBuZw==/315x250%23c/JFPeZ9.png",
-      description: "Complete modular stylized nature asset pack with trees, rocks, foliage, grass, and weather shaders for Unreal & Unity.",
-      source: "fab",
-      category: "3d",
-      worth: "$49.99",
-      discountPercent: 100,
-      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
-      platforms: "Unreal Engine, Fab, Unity",
-      type: "3D Environment Pack",
-      license: "Fab Standard License",
-      price: "$0.00",
-      isPermanent: false,
-    },
-    {
-      id: "fab-deal-modular-dungeon",
-      title: "Modular Dark Fantasy Dungeon & Prop Kit",
-      link: "https://www.fab.com/limited-time-free",
-      thumbnail: "https://img.itch.zone/aW1nLzMxMzUyMjA2LnBuZw==/315x250%23c/BO6nid.png",
-      description: "High-quality modular dungeon building kit with PBR materials, interactive chests, doors, torches, and lighting setups.",
-      source: "fab",
-      category: "3d",
-      worth: "$39.99",
-      discountPercent: 100,
-      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
-      platforms: "Unreal Engine, Fab",
-      type: "Modular 3D Kit",
-      license: "Fab Standard License",
-      price: "$0.00",
-      isPermanent: false,
-    },
-    {
-      id: "fab-deal-action-animations",
-      title: "Action Combat & Locomotion Animation Library",
-      link: "https://www.fab.com/limited-time-free",
-      thumbnail: "https://img.itch.zone/aW1nLzMxMzUyMTkyLnBuZw==/315x250%23c/t3EZ5J.png",
-      description: "Over 150 mocap humanoid combat animations: sword combos, dodges, jumps, hit reactions, and root-motion walk cycles.",
-      source: "fab",
-      category: "3d",
-      worth: "$79.99",
-      discountPercent: 100,
-      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
-      platforms: "Unreal Engine, Unity, FBX",
-      type: "Animation Library",
-      license: "Fab Standard License",
-      price: "$0.00",
-      isPermanent: false,
-    },
-    {
-      id: "fab-deal-scifi-station",
-      title: "Sci-Fi Modular Colony & PBR Textures",
-      link: "https://www.fab.com/limited-time-free",
-      thumbnail: "https://img.itch.zone/aW1nLzI4NTM3NTI1LnBuZw==/315x250%23c/ZPDWPw.png",
-      description: "Interior and exterior modular sci-fi colony building pieces with 4K PBR textures, decors, and decal sets.",
-      source: "fab",
-      category: "textures",
-      worth: "$59.99",
-      discountPercent: 100,
-      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
-      platforms: "Unreal Engine, Fab, FBX",
-      type: "Sci-Fi 3D & Textures",
-      license: "Fab Standard License",
-      price: "$0.00",
-      isPermanent: false,
-    },
-    {
-      id: "fab-deal-sfx-master",
-      title: "Game Audio Master Collection: SFX & Foley",
-      link: "https://www.fab.com/limited-time-free",
-      thumbnail: "https://img.itch.zone/aW1nLzI1NTUwMDIxLnBuZw==/315x250%23c/mGx8D%2B.png",
-      description: "Professional sound design library containing over 800 high-fidelity audio tracks: impacts, magic spells, UI clicks, footsteps, and ambiances.",
-      source: "fab",
-      category: "audio",
-      worth: "$29.99",
-      discountPercent: 100,
-      endDate: "Sınırlı Süre (Fab Aylık Ücretsiz)",
-      platforms: "WAV, MP3, DRM-Free",
-      type: "Audio & SFX Pack",
-      license: "Fab Standard License",
-      price: "$0.00",
-      isPermanent: false,
-    },
-  ];
 }
 
 export function createGameAssetsService(
@@ -441,7 +366,7 @@ export function createGameAssetsService(
 ) {
   return {
     /**
-     * Fetches genuine developer assets that are on 100% off sale from Itch.io
+     * Fetches genuinely discounted developer assets from the Itch.io on-sale feed.
      */
     async fetchItchAssets(): Promise<GameAssetItem[]> {
       try {
@@ -464,7 +389,9 @@ export function createGameAssetsService(
           if (res.status === "fulfilled" && res.value) {
             const parsed = parseXmlUsingDomOrRegex(res.value);
             for (const p of parsed) {
-              if (seenUrls.has(p.link) || !isFullyDiscountedAsset(p)) {continue;}
+              if (seenUrls.has(p.link)) {continue;}
+              const deal = analyzeAssetDeal(p);
+              if (!deal) {continue;}
               seenUrls.add(p.link);
 
               const platformList = (p.platforms || "")
@@ -472,35 +399,23 @@ export function createGameAssetsService(
                 .filter(Boolean)
                 .map((k) => PLATFORM_LABELS[k.toLowerCase()] || k);
 
-              const parsedFull = parsePriceNumber(p.fullPrice);
-              let worth = "$9.99";
-              if (parsedFull > 0) {
-                worth = p.fullPrice!;
-              } else if (p.discountPercent && p.discountPercent > 0) {
-                worth = p.discountPercent === 100 ? "$9.99" : `%${p.discountPercent} İndirim`;
-              } else if (p.rawTitle.includes("[Free]")) {
-                worth = "%100 İndirim Fırsatı";
-              }
-
               items.push({
                 id: `itch-${p.guid || p.link}`,
                 title: p.title,
                 link: p.link,
-                thumbnail:
-                  p.image ||
-                  "https://img.itch.zone/aW1hZ2UyL2phbS80MTM1ODIvMjUyNDU0MTEucG5n/original/elNgTZ.png",
+                thumbnail: p.image || "",
                 description: p.description,
                 source: "itch",
                 category: inferCategoryFromText(p.title + " " + p.description),
-                worth,
-                discountPercent: 100,
+                worth: p.fullPrice!,
+                discountPercent: deal.discountPercent,
                 endDate: p.saleEnds,
                 platforms: ["Itch.io", ...platformList].join(", "),
                 type: "Geliştirici Paketi",
-                license: "100% Off Dev Sale",
+                license: "Itch.io İndirim Kampanyası",
                 publishedDate: p.pubDate,
                 author: p.author,
-                price: "$0.00",
+                price: p.price,
                 isPermanent: false,
               });
             }
@@ -514,7 +429,7 @@ export function createGameAssetsService(
     },
 
     /**
-     * Master fetch with cache: aggregates Itch on-sale developer assets and Epic Fab free packs
+     * Master fetch with cache for verified Itch.io developer deals.
      */
     async fetchAllAssets(forceFresh = false): Promise<GameAssetItem[]> {
       if (!forceFresh) {
@@ -529,17 +444,7 @@ export function createGameAssetsService(
       }
 
       try {
-        const [itchRes] = await Promise.allSettled([
-          this.fetchItchAssets(),
-        ]);
-
-        const allItems: GameAssetItem[] = [];
-        if (itchRes.status === "fulfilled") {
-          allItems.push(...itchRes.value);
-        }
-
-        // Add curated Epic Fab monthly developer drops
-        allItems.push(...getFabMonthlyFreeDeals());
+        const allItems = await this.fetchItchAssets();
 
         // Deduplicate by URL/ID
         const uniqueMap = new Map<string, GameAssetItem>();
@@ -561,14 +466,14 @@ export function createGameAssetsService(
           return cached!.data;
         }
 
-        return getFabMonthlyFreeDeals();
+        return [];
       } catch (err) {
         logger.error("gameAssetsService: Failed to fetch all assets:", err);
         const cached = await cacheRepo.getAssetsCache();
         if (isValidDevAssetCache(cached)) {
           return cached!.data;
         }
-        return getFabMonthlyFreeDeals();
+        return [];
       }
     },
 

@@ -13,6 +13,12 @@ export function useDetox() {
   const endTime = useDetoxState((s) => s.endTime);
   const setEndTime = useDetoxState((s) => s.setEndTime);
   const screenTimeStats = useDetoxState((s) => s.screenTimeStats);
+  const shortVideoStats = useDetoxState((s) => s.shortVideoStats);
+  const shortVideoSettings = useDetoxState((s) => s.shortVideoSettings);
+  const setShortVideoSettings = useDetoxState((s) => s.setShortVideoSettings);
+  const resetTodayShortVideoStats = useDetoxState(
+    (s) => s.resetTodayShortVideoStats,
+  );
   const distractionSettings = useDetoxState((s) => s.distractionSettings);
   const setDistractionSettings = useDetoxState((s) => s.setDistractionSettings);
   const saveBlockedSites = useDetoxState((s) => s.saveBlockedSites);
@@ -25,8 +31,10 @@ export function useDetox() {
   useEffect(() => {
     void useDetoxState.getState().loadConfig();
     void useDetoxState.getState().loadScreenTimeStats();
+    void useDetoxState.getState().loadShortVideoStats();
     const interval = setInterval(() => {
       void useDetoxState.getState().loadScreenTimeStats();
+      void useDetoxState.getState().loadShortVideoStats();
     }, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -39,6 +47,10 @@ export function useDetox() {
     endTime,
     setEndTime,
     screenTimeStats,
+    shortVideoStats,
+    shortVideoSettings,
+    setShortVideoSettings,
+    resetTodayShortVideoStats,
     distractionSettings,
     setDistractionSettings,
     saveBlockedSites,

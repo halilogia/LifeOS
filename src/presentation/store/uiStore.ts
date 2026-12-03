@@ -238,8 +238,14 @@ export const useUIStore = create<UIState>()((set) => ({
     let orderToUse: string[];
     if (savedOrder && savedOrder.length > 0) {
       const retiredViews = new Set(["gov-jobs", "rss"]);
+      const removedViews = new Set(["media"]);
       const oldNewsIndex = savedOrder.findIndex((key) => retiredViews.has(key));
-      const migratedOrder = savedOrder.filter((key) => !retiredViews.has(key));
+      const migratedOrder = savedOrder.filter(
+        (key) => !retiredViews.has(key) && !removedViews.has(key),
+      );
+      if (migratedOrder.length !== savedOrder.length) {
+        chrome.storage.local.set({ [SIDEBAR_ORDER_KEY]: migratedOrder });
+      }
       if (oldNewsIndex >= 0 && !migratedOrder.includes("news")) {
         const insertionIndex = savedOrder
           .slice(0, oldNewsIndex)

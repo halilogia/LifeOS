@@ -6,7 +6,6 @@ import {
 } from "../webSearchAgent.js";
 import type { IMemoryRepository } from "@/domain/repositories/IMemoryRepository.js";
 import type { ITodoRepository } from "@/domain/repositories/ITodoRepository.js";
-import type { IMediaRepository } from "@/domain/repositories/IMediaRepository.js";
 import { ChromeStorageTodoRepository } from "@/infrastructure/persistence/repositories/ChromeStorageTodoRepository.js";
 import { ChromeStorageNoteRepository } from "@/infrastructure/persistence/repositories/ChromeStorageNoteRepository.js";
 import { aiFeatureRegistry } from "./registry/index.js";
@@ -21,7 +20,6 @@ export async function buildSystemPrompt(
   enableWebSearch: boolean,
   memoryRepo: IMemoryRepository,
   todoRepo?: ITodoRepository,
-  mediaRepo?: IMediaRepository,
 ): Promise<{
   systemPrompt: string;
   webSearchData: { query: string; sources: WebSearchSource[] } | null;
@@ -68,7 +66,6 @@ export async function buildSystemPrompt(
     todoRepo: activeTodoRepo,
     noteRepo: new ChromeStorageNoteRepository(),
     memoryRepo,
-    mediaRepo,
   };
 
   // Gather live multi-page dashboard snapshot across all registered plugins

@@ -57,3 +57,21 @@ src/
 ├── types/                      # Domain & API TypeScript interfaces
 └── i18n/                       # Modular translation system (TR / EN)
 ```
+
+<!-- ARCH-AUTO:START (tools/generate_architecture.py --sync; elle düzenlemeyin) -->
+## Source inventory
+
+- Source files: **785**; non-empty LOC: **104711**
+- Test files: **34**
+
+| Directory | Files | LOC |
+|---|---:|---:|
+| (root) | 3 | 268 |
+| .hermes | 2 | 58 |
+| archive | 13 | 1510 |
+| archives | 42 | 12436 |
+| dist_backup_20261030 | 66 | 1699 |
+| scripts | 19 | 1430 |
+| src | 614 | 84603 |
+| tests | 26 | 2707 |
+<!-- ARCH-AUTO:END -->

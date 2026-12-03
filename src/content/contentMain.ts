@@ -7,6 +7,7 @@
 import { contentError } from "./contentLogger.js";
 import { initDetoxBlocker } from "./detox/detoxBlocker.js";
 import { initDistractionCleaner } from "./detox/distractionCleaner.js";
+import { initShortVideoTracker } from "./detox/shortVideoTracker.js";
 import { initUniversalInfoBox } from "./infobox/universalInfoBox.js";
 import { initDomAgentEngine } from "./agent/domAgentEngine.js";
 import { initVolumeBoosterListener } from "./volume/volumeBooster.js";
@@ -26,6 +27,7 @@ function safeInit(name: string, fn: () => void): void {
 (function () {
   safeInit("DetoxBlocker", initDetoxBlocker);
   safeInit("DistractionCleaner", initDistractionCleaner);
+  safeInit("ShortVideoTracker", initShortVideoTracker);
   safeInit("UniversalInfoBox", initUniversalInfoBox);
   safeInit("DomAgentEngine", initDomAgentEngine);
   safeInit("VolumeBooster", initVolumeBoosterListener);

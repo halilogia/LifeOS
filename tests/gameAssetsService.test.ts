@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
+  analyzeAssetDeal,
   createGameAssetsService,
-  getFabMonthlyFreeDeals,
 } from "@/services/gameAssetsService.js";
 import type { IGameAssetsCacheRepository } from "@/domain/repositories/IGameAssetsCacheRepository.js";
 import type { GameAssetItem, CachedGameAssets } from "@/types/gameAssets.js";
@@ -105,14 +105,34 @@ describe("gameAssetsService", () => {
       const result = await service.fetchAllAssets();
       // GamerPower loot must be completely rejected
       expect(result.some((r) => r.title.includes("Dead by Daylight"))).toBe(false);
-      // Fallback includes Epic Fab free packs
-      expect(result.some((r) => r.source === "fab")).toBe(true);
+      // No fabricated Fab fallback may be injected
+      expect(result.some((r) => r.source === "fab")).toBe(false);
+      expect(result).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("keeps genuine 100% discounted or free on-sale Itch dev assets", async () => {
+  it("rejects pay-what-you-want listings that report the same original and current price", () => {
+    expect(
+      analyzeAssetDeal({ price: "$0.00", fullPrice: "$0.00", discountPercent: 50 }),
+    ).toBeNull();
+    expect(
+      analyzeAssetDeal({ price: "$10.00", fullPrice: "$10.00", discountPercent: 0 }),
+    ).toBeNull();
+    expect(analyzeAssetDeal({ price: "", fullPrice: "$9.99" })).toBeNull();
+  });
+
+  it("derives the real discount and original price from verified sale data", () => {
+    expect(
+      analyzeAssetDeal({ price: "$1.50", fullPrice: "$3.00", discountPercent: 50 }),
+    ).toEqual({ originalPrice: 3, currentPrice: 1.5, discountPercent: 50 });
+    expect(
+      analyzeAssetDeal({ price: "0.00€", fullPrice: "19.95€", discountPercent: 100 }),
+    ).toEqual({ originalPrice: 19.95, currentPrice: 0, discountPercent: 100 });
+  });
+
+  it("keeps only genuine paid assets on sale with real prices", async () => {
     const xml = (title: string, price: string, full: string, pct: number, extraTag = "") =>
       `<item><guid>https://a.itch.io/${title}</guid><title>${title} ${extraTag}</title><plainTitle>${title}</plainTitle><link>https://a.itch.io/${title}</link><description>developer asset pack</description><price>${price}</price><fullPrice>${full}</fullPrice><discountpercent>${pct}</discountpercent><saleends>Thu, 29 Oct 2026 22:00:00 GMT</saleends><platforms><windows>yes</windows></platforms></item>`;
     const body = `<rss><channel>${xml("Adventurers", "$0.00", "$0.00", 50, "[Free]")}${xml("PaidTool", "$1.50", "$3.00", 50)}${xml("DungeonPack", "0.00€", "4.00€", 100)}${xml("FullPricePaid", "$10.00", "$10.00", 0)}</channel></rss>`;
@@ -127,19 +147,21 @@ describe("gameAssetsService", () => {
       const service = createGameAssetsService(createMockRepo());
       const items = await service.fetchItchAssets();
       expect(fetchMock).toHaveBeenCalledTimes(4);
-      expect(items.map((i) => i.title).sort()).toEqual(["Adventurers", "DungeonPack"]);
-      expect(items.every((i) => i.discountPercent === 100)).toBe(true);
-      expect(items[0].source).toBe("itch");
+      expect(items.map((i) => i.title).sort()).toEqual(["DungeonPack", "PaidTool"]);
+      expect(items.every((i) => i.source === "itch")).toBe(true);
+      expect(items.every((i) => i.worth !== "$9.99")).toBe(true);
+
+      const paidTool = items.find((i) => i.title === "PaidTool")!;
+      expect(paidTool.worth).toBe("$3.00");
+      expect(paidTool.price).toBe("$1.50");
+      expect(paidTool.discountPercent).toBe(50);
+
+      const dungeonPack = items.find((i) => i.title === "DungeonPack")!;
+      expect(dungeonPack.worth).toBe("4.00€");
+      expect(dungeonPack.price).toBe("0.00€");
+      expect(dungeonPack.discountPercent).toBe(100);
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("provides monthly free Epic Fab developer packs", () => {
-    const fabDeals = getFabMonthlyFreeDeals();
-    expect(fabDeals.length).toBeGreaterThanOrEqual(3);
-    expect(fabDeals.every((d) => d.source === "fab")).toBe(true);
-    expect(fabDeals.every((d) => d.discountPercent === 100)).toBe(true);
-    expect(fabDeals.every((d) => d.price === "$0.00")).toBe(true);
   });
 });

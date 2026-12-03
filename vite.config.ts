@@ -1,6 +1,7 @@
 import { defineConfig, build as viteBuild } from "vite";
 import preact from "@preact/preset-vite";
 import path from "path";
+import fs from "fs";
 
 let isBuildingScripts = false;
 
@@ -76,6 +77,12 @@ export default defineConfig({
               alias: preactCompatAliases,
             },
           });
+          // Copy newtab.html to index.html for direct launcher & web preview
+          const newtabPath = path.resolve(__dirname, "dist/newtab.html");
+          const indexPath = path.resolve(__dirname, "dist/index.html");
+          if (fs.existsSync(newtabPath)) {
+            fs.copyFileSync(newtabPath, indexPath);
+          }
         } finally {
           isBuildingScripts = false;
         }
