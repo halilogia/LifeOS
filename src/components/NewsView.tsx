@@ -14,7 +14,7 @@ import type { Language } from "@/types/types.js";
 import { getTranslation } from "@/utils/i18n.js";
 import type { RssFeed, RssItem } from "@/domain/repositories/IRssRepository.js";
 import { rssRepository } from "@/infrastructure/persistence/ChromeStorageRssRepository.js";
-import { getFaviconUrl, hashString, registerFeed, syncFeed } from "@/services/rssService.js";
+import { getFaviconUrl, getSavedRssIds, hashString, registerFeed, setSavedRssIds, syncFeed } from "@/services/rssService.js";
 
 interface NewsViewProps {
   lang: Language;
@@ -207,8 +207,7 @@ export function NewsView({ lang }: NewsViewProps) {
 
   // Kaydedilen haberleri sync storage'dan yükle
   const loadSavedItems = useCallback(() => {
-    chrome.storage.sync.get(["rss_saved_ids"], (res) => {
-      const ids = Array.isArray(res.rss_saved_ids) ? res.rss_saved_ids : [];
+    void getSavedRssIds().then((ids) => {
       setSavedItemIds(new Set(ids));
     });
   }, []);
@@ -221,7 +220,7 @@ export function NewsView({ lang }: NewsViewProps) {
       } else {
         next.add(itemId);
       }
-      chrome.storage.sync.set({ rss_saved_ids: Array.from(next) });
+      setSavedRssIds(Array.from(next));
       return next;
     });
   }, []);

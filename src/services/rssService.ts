@@ -285,3 +285,20 @@ export function getFaviconUrl(siteUrl: string): string {
     return '';
   }
 }
+
+const RSS_SAVED_IDS_KEY = "rss_saved_ids";
+
+/** Kaydedilen haber kimliklerini sync storage'dan getirir. */
+export function getSavedRssIds(): Promise<string[]> {
+  return new Promise((resolve) => {
+    chrome.storage.sync.get([RSS_SAVED_IDS_KEY], (res) => {
+      const ids = Array.isArray(res[RSS_SAVED_IDS_KEY]) ? res[RSS_SAVED_IDS_KEY] : [];
+      resolve(ids);
+    });
+  });
+}
+
+/** Kaydedilen haber kimliklerini sync storage'a yazar. */
+export function setSavedRssIds(ids: string[]): void {
+  chrome.storage.sync.set({ [RSS_SAVED_IDS_KEY]: ids });
+}

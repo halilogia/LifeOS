@@ -1,7 +1,7 @@
 export function handleRssMessage(
   message: RssMessage,
   _sender: chrome.runtime.MessageSender,
-  sendResponse: (response?: any) => void,
+  sendResponse: (response?: unknown) => void,
 ): boolean {
   if (!message || typeof message.type !== "string" || !message.type.startsWith("rss_")) {
     return false;

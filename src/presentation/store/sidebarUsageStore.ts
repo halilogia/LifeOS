@@ -111,8 +111,12 @@ export const useSidebarUsageStore = create<SidebarUsageState>()((set, get) => ({
     const pinnedViews = migrateViewList(storedPinnedViews);
     const hiddenViews = migrateViewList(storedHiddenViews);
 
-    if (usage !== storedUsage) await setStorageItem(USAGE_KEY, usage);
-    if (lastUsed !== storedLastUsed) await setStorageItem(LAST_USED_KEY, lastUsed);
+    if (usage !== storedUsage) {
+      await setStorageItem(USAGE_KEY, usage);
+    }
+    if (lastUsed !== storedLastUsed) {
+      await setStorageItem(LAST_USED_KEY, lastUsed);
+    }
     if (pinnedViews !== storedPinnedViews) {
       await setStorageItem(PINNED_KEY, pinnedViews);
     }
